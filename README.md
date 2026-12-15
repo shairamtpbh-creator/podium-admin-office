@@ -13,6 +13,15 @@ Internal admin app for The Podium Boutique Hotel, covering HR, accounting and op
 - Log every billing received: payee, invoice no., statement of account no., amount, dates, payment terms, due date, and when management should prepare the check.
 - Track check no., date paid and official receipt no., with totals for outstanding, overdue and due-soon amounts, plus a CSV copy for cross-checking.
 
+**Who sees what**
+- **Management:** Summary page, all tabs, Staff & settings.
+- **Team leaders:** Leave requests (own and team), Incident reports, Memos they requested.
+- **Staff:** Leave requests (own), Incident reports they filed or are involved in, Memos issued to them.
+- **Accounting:** Billings.
+
+**Reports**
+Every tab has a Report button with a date range: download Excel (.xlsx, with summary sheets), download CSV, or copy for Google Sheets. Management can also download one workbook covering every tab. The staff report includes date hired and length of service.
+
 ## How it runs
 
 The app is a single page, `podium-admin/index.html`, hosted as a Claude artifact. It saves records in the artifact's shared database and identifies staff through their Claude sign-in (`window.claude` capabilities `db`, `user` and `sample`). Those only exist when the page is opened on claude.ai, so opening this file directly or from another host shows the page without any data.
