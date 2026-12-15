@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Podium Admin Office</title>
-<meta name="claude:search" content="An internal admin office app for a boutique hotel, covering HR and accounting. Staff file leave requests that go to a team leader and then to management, report incidents that tag the employees involved, and request disciplinary memos that Claude can draft. Accounting logs supplier billings with invoice numbers, due dates, payment terms and check preparation dates. It looks like a clean back-office tool with a pink header band, tabs and tables.">
+<meta name="claude:search" content="An internal admin office app for a boutique hotel, covering HR and accounting. Staff file leave requests that go to a team leader and then to management, report incidents that tag the employees involved, and request disciplinary memos that Claude can draft. Accounting logs supplier billings with invoice numbers, due dates, payment terms and check preparation dates. Management gets a summary page, a staff directory with hire dates, and every tab exports a report to Excel, CSV or Google Sheets. It looks like a clean back-office tool with a pink header band, tabs and tables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -192,17 +192,17 @@ const appLink=()=>'Open the Podium Admin Office app to review.';
 
 /* ---------- routing ---------- */
 const ROUTES=[
-  {id:'home',label:'Home',ok:()=>true},
+  {id:'home',label:'Summary',ok:()=>isMgmt()},
   {id:'leaves',label:'Leave requests',ok:()=>true},
   {id:'incidents',label:'Incident reports',ok:()=>true},
-  {id:'memos',label:'Memos',ok:()=>isTL()},
+  {id:'memos',label:'Memos',ok:()=>true},
   {id:'billings',label:'Billings',ok:()=>canAcct()},
   {id:'staff',label:'Staff & settings',ok:()=>isMgmt()},
 ];
 let cur='';const viewState={leaves:'mine',incidents:'all',memos:'open',billings:{st:'open',q:'',m:''}};
 function route(){
   const want=location.hash.slice(1)||'home';
-  const r=ROUTES.find(r=>r.id===want&&r.ok())||ROUTES[0];
+  const r=ROUTES.find(r=>r.id===want&&r.ok())||ROUTES.find(r=>r.ok());
   cur=r.id;
   $('#nav').innerHTML=ROUTES.filter(r=>r.ok()).map(r=>`<a href="#${r.id}" class="${r.id===cur?'on':''}">${r.label}</a>`).join('');
   refresh();
@@ -262,7 +262,7 @@ function renderLeaves(v){
   if(tab==='mine')rows=rows.filter(l=>l.employeeId===myEmpId());
   if(tab==='approve')rows=rows.filter(l=>awaitingMeTL(l)||awaitingMeMg(l));
   rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  v.innerHTML=`<div class="row sp"><h2>Leave requests</h2><button class="pri" id="newLeave">Apply for leave</button></div>
+  v.innerHTML=`<div class="row sp"><h2>Leave requests</h2><div class="row"><button id="rep">Report</button><button class="pri" id="newLeave">Apply for leave</button></div></div>
   <p class="muted small">Flow: you apply → your team leader approves → management gives final approval.</p>
   <div class="tabs">${tabs.map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div>
   ${rows.length?`<table class="stack"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>${rows.map(l=>`<tr data-id="${esc(l.id)}"><td>${esc(empName(l.employeeId))}</td><td>${esc(l.type)}</td><td>${fmtD(l.start)} – ${fmtD(l.end)}</td><td>${leaveDays(l)}</td><td>${stBadge(leaveSt,l.status)}</td></tr>`).join('')}</tbody></table>`
@@ -270,6 +270,7 @@ function renderLeaves(v){
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.leaves=b.dataset.t;renderLeaves(v)});
   v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>leaveDetail(r.dataset.id));
   $('#newLeave').onclick=leaveForm;
+  $('#rep').onclick=()=>openReport('leaves');
 }
 function leaveForm(){
   const me=myEmp();
@@ -352,11 +353,10 @@ const SEV=['Minor','Moderate','Serious','Critical'];
 function renderIncidents(v){
   v.dataset.mode='';
   const tab=viewState.incidents;
-  let rows=S.inc.slice();
-  if(!isTL())rows=rows.filter(i=>i.reportedBy===S.uid||(i.involved||[]).includes(myEmpId()));
+  let rows=visibleInc();
   if(tab==='open')rows=rows.filter(i=>i.status!=='closed');
   rows.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
-  v.innerHTML=`<div class="row sp"><h2>Incident reports</h2><button class="pri" id="newInc">Report an incident</button></div>
+  v.innerHTML=`<div class="row sp"><h2>Incident reports</h2><div class="row"><button id="rep">Report</button><button class="pri" id="newInc">Report an incident</button></div></div>
   <p class="muted small">${isTL()?'Every report notifies management and is tagged to each employee involved.':'You see reports you filed. Management is notified of every report.'}</p>
   <div class="tabs"><button data-t="all" class="${tab==='all'?'on':''}">All</button><button data-t="open" class="${tab==='open'?'on':''}">Not closed</button></div>
   ${rows.length?`<div class="list">${rows.map(i=>`<div class="item" data-id="${esc(i.id)}"><div class="row sp"><h3>${esc(i.title||'Incident')}</h3>${stBadge(incSt,i.status)}</div>
@@ -365,6 +365,7 @@ function renderIncidents(v){
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.incidents=b.dataset.t;renderIncidents(v)});
   v.querySelectorAll('.item').forEach(r=>r.onclick=()=>incDetail(r.dataset.id));
   $('#newInc').onclick=incForm;
+  $('#rep').onclick=()=>openReport('incidents');
 }
 function incForm(){
   modal(`<h2>Incident report</h2>
@@ -427,17 +428,17 @@ const memoSt={requested:['Requested','wait'],drafted:['Draft ready','info'],issu
 function renderMemos(v){
   v.dataset.mode='';
   const tab=viewState.memos;
-  let rows=S.memos.slice();
-  if(!isMgmt())rows=rows.filter(m=>m.requestedBy===S.uid);
-  if(tab==='open')rows=rows.filter(m=>m.status==='requested'||m.status==='drafted');
+  let rows=visibleMemos();
+  if(tab==='open'&&isTL())rows=rows.filter(m=>m.status==='requested'||m.status==='drafted');
   rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  v.innerHTML=`<div class="row sp"><h2>Memos</h2><button class="pri" id="newMemo">Request a memo</button></div>
-  <p class="muted small">Team leaders and management request a memo; management drafts it (Claude can write the first draft), reviews and issues it.</p>
-  <div class="tabs"><button data-t="open" class="${tab==='open'?'on':''}">In progress</button><button data-t="all" class="${tab==='all'?'on':''}">All</button></div>
+  v.innerHTML=`<div class="row sp"><h2>Memos</h2><div class="row"><button id="rep">Report</button>${isTL()?'<button class="pri" id="newMemo">Request a memo</button>':''}</div></div>
+  <p class="muted small">${isTL()?'Team leaders and management request a memo; management drafts it (Claude can write the first draft), reviews and issues it.':'Memos issued to you by management.'}</p>
+  ${isTL()?`<div class="tabs"><button data-t="open" class="${tab==='open'?'on':''}">In progress</button><button data-t="all" class="${tab==='all'?'on':''}">All</button></div>`:''}
   ${rows.length?`<table class="stack"><thead><tr><th>Memo</th><th>Employee</th><th>Requested</th><th>By</th><th>Status</th></tr></thead><tbody>${rows.map(mm=>`<tr data-id="${esc(mm.id)}"><td>${esc(MEMO_TYPES[mm.type])}</td><td>${esc(empName(mm.employeeId))}</td><td>${fmtT(mm.createdAt)}</td><td>${esc(empName(mm.requesterEmp))}</td><td>${stBadge(memoSt,mm.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No memos here.</div>'}`;
   v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.memos=b.dataset.t;renderMemos(v)});
   v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>memoDetail(r.dataset.id));
-  $('#newMemo').onclick=()=>memoForm({});
+  $('#newMemo')&&($('#newMemo').onclick=()=>memoForm({}));
+  $('#rep').onclick=()=>openReport('memos');
 }
 function memoForm(pre){
   const incs=S.inc.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -481,7 +482,7 @@ function memoDetail(id){
   <dl class="kv"><dt>Employee</dt><dd>${esc(e.name||'—')}${e.position?' · '+esc(e.position):''}</dd><dt>Requested by</dt><dd>${esc(empName(mm.requesterEmp))} · ${fmtT(mm.createdAt)}</dd>
   ${inc?`<dt>Incident</dt><dd>${fmtD(inc.date)} — ${esc(inc.title)}</dd>`:''}
   ${mm.type==='nte'?`<dt>Reply by</dt><dd>${fmtD(mm.replyBy)}</dd>`:''}${mm.effective?`<dt>Effective</dt><dd>${fmtD(mm.effective)}${mm.suspEnd?' to '+fmtD(mm.suspEnd):''}</dd>`:''}</dl>
-  <div class="note">${esc(mm.facts)}</div>${mm.note?`<p class="small"><strong>Note to management:</strong> ${esc(mm.note)}</p>`:''}
+  <div class="note">${esc(mm.facts)}</div>${mm.note&&isTL()?`<p class="small"><strong>Note to management:</strong> ${esc(mm.note)}</p>`:''}
   ${edit?`<div class="row"><button id="ai" ${S.sample?'':'hidden'}>Draft with Claude</button><button id="tp">Fill from template</button><span id="aiSt" class="small muted"></span></div>`:''}
   <label>Memo text<textarea id="dr" class="memo" ${edit?'':'readonly'}>${esc(mm.draft||'')}</textarea></label>
   <div class="row end"><button data-close>Close</button><button id="cp">Copy memo</button>
@@ -531,7 +532,7 @@ function renderBills(v){
   const f=viewState.billings;
   if(v.dataset.mode!=='bills'){
     v.dataset.mode='bills';
-    v.innerHTML=`<div class="row sp"><h2>Billings received</h2><div class="row"><button id="csv">Copy as CSV</button><button class="pri" id="newBill">Log a billing</button></div></div>
+    v.innerHTML=`<div class="row sp"><h2>Billings received</h2><div class="row"><button id="csv">Report</button><button class="pri" id="newBill">Log a billing</button></div></div>
     <div class="grid g4" id="bStats" style="margin:16px 0"></div>
     <div class="row" style="margin-bottom:12px">
      <input id="bq" placeholder="Search payee, invoice, SOA, check no…" style="flex:2 1 220px" value="${esc(f.q)}">
@@ -543,12 +544,7 @@ function renderBills(v){
     $('#bst').onchange=e=>{f.st=e.target.value;billList()};
     $('#bm').onchange=e=>{f.m=e.target.value;billList()};
     $('#newBill').onclick=()=>billForm();
-    $('#csv').onclick=async()=>{
-      const cols=['payee','invoiceNo','soaNo','category','description','billDate','received','amount','terms','due','checkBy','status','checkNo','bank','paidDate','orNo','notes'];
-      const q=x=>`"${String(x??'').replace(/"/g,'""')}"`;
-      const txt=[cols.join(','),...filteredBills().map(b=>cols.map(c=>q(b[c])).join(','))].join('\n');
-      try{await navigator.clipboard.writeText(txt);toast('Copied — paste into Excel or Sheets')}catch{toast('Copy was blocked')}
-    };
+    $('#csv').onclick=()=>openReport('billings');
   }
   billStats();billList();
 }
@@ -636,6 +632,112 @@ function billForm(id){
   });
 }
 
+/* ---------- reports ---------- */
+const tenure=d=>{if(!d)return '';const a=pd(d),b=new Date();let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;if(m<0)return 'Starts '+fmtD(d);const y=Math.floor(m/12);m%=12;return [y?`${y} yr${y>1?'s':''}`:'',m?`${m} mo`:''].filter(Boolean).join(' ')||'Under 1 month'};
+const tsD=t=>t?ymd(new Date(t)):'';
+function visibleLeaves(){const me=myEmpId();if(isMgmt())return S.leaves.slice();if(isTL())return S.leaves.filter(l=>l.employeeId===me||l.leaderId===me);return S.leaves.filter(l=>l.employeeId===me)}
+function visibleInc(){if(isTL())return S.inc.slice();return S.inc.filter(i=>i.reportedBy===S.uid||(i.involved||[]).includes(myEmpId()))}
+function visibleMemos(){const me=myEmpId(),mine=m=>m.employeeId===me&&m.status==='issued';if(isMgmt())return S.memos.slice();if(isTL())return S.memos.filter(m=>m.requestedBy===S.uid||mine(m));return S.memos.filter(mine)}
+const dec=x=>x?(x.decision==='approved'?'Approved':'Declined'):'';
+const lab=(map,s)=>map[s]?.[0]||s||'';
+const groupBy=(arr,f)=>arr.reduce((m,x)=>{for(const k of [].concat(f(x)))(m[k]=m[k]||[]).push(x);return m},{});
+const REP={
+  leaves:{title:'Leave requests',date:l=>l.start,rows:visibleLeaves,scope:()=>isMgmt()?'All leave requests':isTL()?'Your own requests and your team’s':'Your own leave requests',
+    sort:(a,b)=>(a.start||'').localeCompare(b.start||''),
+    cols:[['Employee',l=>empName(l.employeeId)],['Position',l=>emp(l.employeeId)?.position||''],['Department',l=>emp(l.employeeId)?.dept||''],['Leave type',l=>l.type],['Schedule',l=>l.schedule],['Shift details',l=>l.shift||''],
+      ['First day',l=>l.start,'d'],['Last day',l=>l.end,'d'],['Days',l=>leaveDays(l),'n'],['Reason',l=>l.reason],['Notes',l=>l.notes||''],['Status',l=>lab(leaveSt,l.status)],
+      ['Team leader',l=>l.leaderId?empName(l.leaderId):''],['Team leader decision',l=>dec(l.tl)],['Team leader note',l=>l.tl?.note||''],['Team leader date',l=>tsD(l.tl?.at),'d'],
+      ['Management decision',l=>dec(l.mg)],['Management remarks',l=>l.mg?.note||''],['Management date',l=>tsD(l.mg?.at),'d'],['Filed on',l=>tsD(l.createdAt),'d']],
+    summary:rows=>{const g=groupBy(rows,l=>l.employeeId);const sum=(a,f)=>a.filter(f).reduce((s,l)=>s+leaveDays(l),0);
+      return [{name:'Leave by employee',head:['Employee','Department','Requests','Approved days','Pending days','Declined or cancelled'],types:['','','n','n','n','n'],
+        body:Object.entries(g).map(([id,a])=>[empName(id),emp(id)?.dept||'',a.length,sum(a,l=>l.status==='approved'),sum(a,l=>l.status.startsWith('pending')),a.filter(l=>l.status==='rejected'||l.status==='cancelled').length]).sort((a,b)=>a[0].localeCompare(b[0]))}]}},
+  incidents:{title:'Incident reports',date:i=>i.date,rows:visibleInc,scope:()=>isTL()?'All incident reports':'Reports you filed or that involve you',
+    sort:(a,b)=>(a.date||'').localeCompare(b.date||''),
+    cols:[['Date',i=>i.date,'d'],['Time',i=>i.time||''],['Title',i=>i.title],['Location',i=>i.location||''],['Severity',i=>i.severity||''],['Employees involved',i=>(i.involved||[]).map(empName).join(', ')],
+      ['Others involved',i=>i.others||''],['Description',i=>i.desc],['Action taken',i=>i.action||''],['Witnesses',i=>i.witness||''],['Reported by',i=>empName(i.reporterEmp)],['Status',i=>lab(incSt,i.status)],
+      ['Follow-up notes',i=>(i.log||[]).map(n=>`${fmtD(tsD(n.at))} ${empName(n.emp)}: ${n.text}`).join(' | ')],['Memos',i=>S.memos.filter(m=>m.incidentId===i.id).map(m=>MEMO_TYPES[m.type]).join(', ')]],
+    summary:rows=>{const g=groupBy(rows,i=>i.involved?.length?i.involved:[]);
+      return [{name:'Incidents by employee',head:['Employee','Department','Incidents','Most recent','Memos on file'],types:['','','n','d','n'],
+        body:Object.entries(g).map(([id,a])=>[empName(id),emp(id)?.dept||'',a.length,a.map(i=>i.date).sort().pop()||'',S.memos.filter(m=>m.employeeId===id).length]).sort((a,b)=>b[2]-a[2])}]}},
+  memos:{title:'Memos',date:m=>tsD(m.createdAt),rows:visibleMemos,scope:()=>isMgmt()?'All memos':isTL()?'Memos you requested, and any issued to you':'Memos issued to you',
+    sort:(a,b)=>(a.createdAt||0)-(b.createdAt||0),
+    cols:[['Requested on',m=>tsD(m.createdAt),'d'],['Memo type',m=>MEMO_TYPES[m.type]],['Employee',m=>empName(m.employeeId)],['Position',m=>emp(m.employeeId)?.position||''],['Department',m=>emp(m.employeeId)?.dept||''],
+      ['Related incident',m=>{const i=S.inc.find(x=>x.id===m.incidentId);return i?`${fmtD(i.date)} — ${i.title}`:''}],['Facts and grounds',m=>m.facts],['Reply by',m=>m.type==='nte'?m.replyBy:'','d'],
+      ['Effective date',m=>m.effective||'','d'],['Suspension ends',m=>m.suspEnd||'','d'],['Requested by',m=>empName(m.requesterEmp)],['Status',m=>lab(memoSt,m.status)],['Issued on',m=>tsD(m.issuedAt),'d']]},
+  billings:{title:'Billings',date:b=>b.billDate,rows:()=>canAcct()?S.bills.slice():[],scope:()=>'All billings received',
+    sort:(a,b)=>(a.billDate||'').localeCompare(b.billDate||''),
+    cols:[['Payee',b=>b.payee],['Invoice no.',b=>b.invoiceNo||''],['SOA no.',b=>b.soaNo||''],['Category',b=>b.category||''],['Description',b=>b.description||''],['Billing date',b=>b.billDate,'d'],['Date received',b=>b.received||'','d'],
+      ['Amount',b=>+b.amount||0,'m'],['Payment terms',b=>b.terms||''],['Due date',b=>b.due||'','d'],['Check to be prepared by',b=>b.checkBy||'','d'],['Status',b=>b.status||'Unpaid'],['Due status',b=>billState(b)[0]],
+      ['Check no.',b=>b.checkNo||''],['Bank / account',b=>b.bank||''],['Date paid',b=>b.paidDate||'','d'],['Official receipt no.',b=>b.orNo||''],['Notes',b=>b.notes||'']],
+    summary:rows=>{const t=today(),tot=a=>a.reduce((s,b)=>s+(+b.amount||0),0),un=a=>a.filter(b=>b.status!=='Paid'),ov=a=>un(a).filter(b=>b.due&&b.due<t);
+      const mk=(name,key,f)=>({name,head:[key,'Billings','Total','Unpaid','Overdue','Paid'],types:['','n','m','m','m','m'],
+        body:Object.entries(groupBy(rows,f)).map(([k,a])=>[k,a.length,tot(a),tot(un(a)),tot(ov(a)),tot(a.filter(b=>b.status==='Paid'))]).sort((a,b)=>b[2]-a[2])});
+      return [mk('Billings by category','Category',b=>b.category||'Uncategorised'),mk('Billings by payee','Payee',b=>b.payee)]}},
+  staff:{title:'Staff',date:null,rows:o=>isMgmt()?S.emp.filter(e=>o.inactive||e.active!==false):[],scope:()=>'Staff directory',
+    sort:(a,b)=>a.name.localeCompare(b.name),
+    cols:[['Name',e=>e.name],['Position',e=>e.position||''],['Department',e=>e.dept||''],['Work email',e=>e.email||''],['Team leader',e=>e.leaderId?empName(e.leaderId):''],['Date hired',e=>e.dateHired||'','d'],['Length of service',e=>e.active===false?'':tenure(e.dateHired)],
+      ['Status',e=>e.active===false?'Inactive':'Active'],['App role',e=>{const u=Object.keys(S.members).find(k=>S.members[k].employeeId===e.id);return u?(u===S.uid?ROLES[role()]:ROLES[S.roles[u]?.role||'employee']):'No app account'}],
+      [`Approved leave days ${new Date().getFullYear()}`,e=>S.leaves.filter(l=>l.employeeId===e.id&&l.status==='approved'&&(l.start||'').startsWith(String(new Date().getFullYear()))).reduce((s,l)=>s+leaveDays(l),0),'n'],
+      ['Incidents',e=>S.inc.filter(i=>(i.involved||[]).includes(e.id)).length,'n'],['Memos',e=>S.memos.filter(m=>m.employeeId===e.id).length,'n']]},
+};
+function buildReport(kind,from,to,opt){
+  const R=REP[kind];let rows=R.rows(opt);
+  if(R.date&&(from||to))rows=rows.filter(x=>{const d=R.date(x);return d&&(!from||d>=from)&&(!to||d<=to)});
+  rows.sort(R.sort);
+  const main={name:R.title,head:R.cols.map(c=>c[0]),types:R.cols.map(c=>c[2]||''),body:rows.map(x=>R.cols.map(c=>c[1](x)??''))};
+  return {count:rows.length,sheets:[main,...(R.summary&&rows.length?R.summary(rows):[])]};
+}
+let xlsxP=null;
+const loadXLSX=()=>xlsxP||(xlsxP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>window.XLSX?res(window.XLSX):rej();s.onerror=()=>{xlsxP=null;rej()};document.head.append(s)}));
+async function toXlsx(sheets,period){
+  const X=await loadXLSX(),wb=X.utils.book_new();
+  for(const s of sheets){
+    const top=[[`The Podium Boutique Hotel — ${s.name}`],[`${period} · generated ${fmtT(Date.now())} by ${empName(myEmpId())}`],[]];
+    const body=s.body.map(r=>r.map((v,i)=>s.types[i]==='d'?(v?dnum(v)+25569:''):v));
+    const ws=X.utils.aoa_to_sheet([...top,s.head,...body]);
+    s.types.forEach((t,c)=>{if(t!=='d'&&t!=='m')return;for(let r=4;r<4+body.length;r++){const cell=ws[X.utils.encode_cell({r,c})];if(cell&&cell.t==='n')cell.z=t==='d'?'mmm d, yyyy':'#,##0.00'}});
+    ws['!cols']=s.head.map((h,i)=>({wch:Math.min(48,Math.max(h.length,s.types[i]==='d'?12:0,...body.slice(0,300).map(r=>String(r[i]??'').length))+2)}));
+    ws['!autofilter']={ref:X.utils.encode_range({s:{r:3,c:0},e:{r:3+body.length,c:s.head.length-1}})};
+    X.utils.book_append_sheet(wb,ws,s.name.replace(/[\\/?*[\]:]/g,'').slice(0,31));
+  }
+  return new Uint8Array(X.write(wb,{bookType:'xlsx',type:'array'}));
+}
+const cellTxt=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
+const toDelim=(s,sep)=>[s.head,...s.body].map(r=>r.map(v=>{const t=cellTxt(v);return sep===','&&/[",]/.test(t)?`"${t.replace(/"/g,'""')}"`:t}).join(sep)).join('\n');
+function openReport(kind){
+  const all=kind==='all',R=all?{title:'Full report',date:true,scope:()=>'Leave requests, incidents, memos, billings and staff, one sheet each'}:REP[kind];
+  const y=new Date().getFullYear(),m0=today().slice(0,8)+'01';
+  const presets=[['This month',m0,today()],['This year',`${y}-01-01`,`${y}-12-31`],['Last year',`${y-1}-01-01`,`${y-1}-12-31`],['All dates','','']];
+  modal(`<h2>${esc(R.title)} report</h2>
+  <p class="muted small">${esc(R.scope())}</p>
+  ${R.date?`<div class="tabs" id="pre">${presets.map(([t],i)=>`<button data-p="${i}" class="${i===3?'on':''}">${t}</button>`).join('')}</div>
+   <div class="form"><label>From<input type="date" id="rf"></label><label>To<input type="date" id="rt"></label></div>`:''}
+  ${kind==='staff'||all?`<label style="display:flex;flex-direction:row;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="rin" style="width:auto;min-height:auto"> Include inactive / resigned staff</label>`:''}
+  <p id="rc" class="small"></p>
+  <div class="row">${S.dl?'<button class="pri" id="rx">Download Excel (.xlsx)</button>':''}${S.dl&&!all?'<button id="rcsv">Download CSV</button>':''}${!all?'<button id="rg">Copy for Google Sheets</button>':''}</div>
+  <p class="small muted">${all?'One workbook with a sheet per tab. ':''}For Google Sheets: ${all?'':'click Copy, open a blank sheet at <a href="https://sheets.new">sheets.new</a> and paste, or '}upload the Excel file to Google Drive and open it with Google Sheets.${S.dl?'':' Downloads aren’t available in this view.'}</p>
+  <div class="row end"><button data-close>Close</button></div>`,
+  (m)=>{
+    const rf=m.querySelector('#rf'),rt=m.querySelector('#rt'),rin=m.querySelector('#rin');
+    const get=()=>{const from=rf?.value||'',to=rt?.value||'',opt={inactive:!!rin?.checked};
+      if(!all)return {...buildReport(kind,from,to,opt),from,to};
+      const ks=['leaves','incidents','memos',...(canAcct()?['billings']:[]),...(isMgmt()?['staff']:[])];
+      const parts=ks.map(k=>buildReport(k,from,to,opt));return {count:parts.reduce((s,p)=>s+p.count,0),sheets:parts.flatMap(p=>p.sheets),from,to}};
+    const period=r=>r.from||r.to?`${r.from?fmtD(r.from):'Start'} to ${r.to?fmtD(r.to):'today'}`:(R.date?'All dates':'As of '+fmtD(today()));
+    const fname=(r,ext)=>`Podium ${R.title}${r.from||r.to?` ${r.from||'start'} to ${r.to||'now'}`:` ${today()}`}.${ext}`;
+    const count=()=>{const r=get();m.querySelector('#rc').textContent=`${r.count} record${r.count===1?'':'s'} · ${period(r)}`};
+    m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=presets[b.dataset.p];rf.value=p[1];rt.value=p[2];m.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('on',x===b));count()});
+    [rf,rt].forEach(i=>i&&(i.onchange=()=>{m.querySelectorAll('[data-p]').forEach(x=>x.classList.remove('on'));count()}));
+    rin&&(rin.onchange=count);count();
+    const save=async(fn,data)=>{try{await S.dl.save({filename:fn,data});toast('Report downloaded')}catch(e){toast(e?.code==='declined'?'Download cancelled':'Could not download the file')}};
+    m.querySelector('#rx')&&(m.querySelector('#rx').onclick=async e=>{const r=get();if(!r.count)return toast('No records in this range');e.target.disabled=true;e.target.textContent='Preparing…';
+      try{await save(fname(r,'xlsx'),await toXlsx(r.sheets,period(r)))}catch{toast('Excel export couldn’t load — try CSV instead')}e.target.disabled=false;e.target.textContent='Download Excel (.xlsx)'});
+    m.querySelector('#rcsv')&&(m.querySelector('#rcsv').onclick=()=>{const r=get();if(!r.count)return toast('No records in this range');save(fname(r,'csv'),'﻿'+toDelim(r.sheets[0],','))});
+    m.querySelector('#rg')&&(m.querySelector('#rg').onclick=async()=>{const r=get();if(!r.count)return toast('No records in this range');
+      try{await navigator.clipboard.writeText(toDelim(r.sheets[0],'\t'));toast('Copied — paste into a blank Google Sheet')}catch{toast('Copy was blocked')}});
+  });
+}
+
 /* ---------- home ---------- */
 function renderHome(v){
   v.dataset.mode='';
@@ -658,13 +760,14 @@ function renderHome(v){
   </div>
   <div class="grid g2">
    <div class="card grid"><div class="row sp"><h3>Quick actions</h3></div>
+    <button data-go="all">Full report — all tabs in one workbook</button>
     <button class="pri" data-go="leave">Apply for leave</button><button data-go="inc">Report an incident</button>
     ${isTL()?'<button data-go="memo">Request a memo</button>':''}${canAcct()?'<button data-go="bill">Log a billing</button>':''}</div>
    <div class="card grid"><h3>My recent leave requests</h3>
     ${myL.length?myL.map(l=>`<div class="row sp item" data-l="${esc(l.id)}"><span>${esc(l.type)} · ${fmtD(l.start)}</span>${stBadge(leaveSt,l.status)}</div>`).join(''):'<p class="muted">None yet.</p>'}</div>
    ${onLeave.length?`<div class="card grid"><h3>On leave today</h3>${onLeave.map(l=>`<div>${esc(empName(l.employeeId))} <span class="muted small">until ${fmtD(l.end)}</span></div>`).join('')}</div>`:''}
   </div>`;
-  v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({leave:leaveForm,inc:incForm,memo:()=>memoForm({}),bill:()=>billForm()})[b.dataset.go]());
+  v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({leave:leaveForm,inc:incForm,memo:()=>memoForm({}),bill:()=>billForm(),all:()=>openReport('all')})[b.dataset.go]());
   v.querySelectorAll('[data-l]').forEach(r=>r.onclick=()=>leaveDetail(r.dataset.l));
 }
 
@@ -673,9 +776,9 @@ function renderStaff(v){
   v.dataset.mode='';
   const accounts=Object.entries(S.members);
   const emps=S.emp.slice().sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name));
-  v.innerHTML=`<div class="row sp"><h2>Staff directory</h2><button class="pri" id="addE">Add employee</button></div>
+  v.innerHTML=`<div class="row sp"><h2>Staff directory</h2><div class="row"><button id="rep">Staff report</button><button class="pri" id="addE">Add employee</button></div></div>
   <p class="muted small">Set each person’s team leader here: leave requests go to that person first.</p>
-  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Team leader</th><th>Incidents</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}${e.uid?'':' <span class="small muted">(no app account)</span>'}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.leaderId?esc(empName(e.leaderId)):'—'}</td><td>${S.inc.filter(i=>(i.involved||[]).includes(e.id)).length||''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No staff yet.</div>'}
+  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Team leader</th><th>Date hired</th><th>Incidents</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}${e.uid?'':' <span class="small muted">(no app account)</span>'}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.leaderId?esc(empName(e.leaderId)):'—'}</td><td>${e.dateHired?`${fmtD(e.dateHired)}<div class="small muted">${esc(tenure(e.dateHired))}</div>`:'—'}</td><td>${S.inc.filter(i=>(i.involved||[]).includes(e.id)).length||''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No staff yet.</div>'}
   <h2>App accounts and roles</h2>
   <p class="muted small">Everyone who has opened the app and linked their name. Editors of this app are always management.</p>
   ${accounts.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Linked to</th><th>Role</th></tr></thead><tbody>${accounts.map(([uid,mb])=>`<tr><td>${esc(empName(mb.employeeId))}${uid===S.uid?' (you)':''}</td><td><select data-uid="${esc(uid)}" aria-label="Role">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${(S.roles[uid]?.role||'employee')===k?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No accounts linked yet.</div>'}
@@ -688,6 +791,7 @@ function renderStaff(v){
   </div>`;
   v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>empForm(r.dataset.id));
   $('#addE').onclick=()=>empForm();
+  $('#rep').onclick=()=>openReport('staff');
   v.querySelectorAll('select[data-uid]').forEach(s=>s.onchange=async()=>{if(await save('roles/'+s.dataset.uid,{role:s.value,at:Date.now(),by:S.uid}))toast('Role updated')});
   $('#cfS').onclick=async()=>{if(await save('config/app',{mgmtEmails:$('#cfE').value.trim(),currency:$('#cfC').value,memoGuide:$('#cfG').value.trim()}))toast('Settings saved')};
 }
@@ -703,6 +807,7 @@ function empForm(id){
    <label>Department<input name="dept" value="${esc(e.dept)}"></label>
    <label>Work email<input name="email" type="email" value="${esc(e.email)}"></label>
    <label>Team leader<select name="leaderId">${empOptions(e.leaderId,x=>x.id!==id)}</select></label>
+   <label>Date hired<input type="date" name="dateHired" value="${esc(e.dateHired)}"></label>
    <label>Status<select name="active"><option value="1">Active</option><option value="0" ${e.active===false?'selected':''}>Inactive / resigned</option></select></label>
   </div>
   ${id?`<div class="grid"><h3>Record</h3>
@@ -711,7 +816,7 @@ function empForm(id){
    ${mems.length?`<p class="small"><strong>Memos:</strong> ${mems.map(m=>`${esc(MEMO_TYPES[m.type])} (${esc(memoSt[m.status]?.[0])})`).join('; ')}</p>`:''}</div>`:''}
   <div class="row end"><button data-close>Cancel</button><button class="pri" id="sv">Save</button></div>`,
   (m,close)=>m.querySelector('#sv').onclick=async()=>{
-    const d={name:fv(m,'name'),position:fv(m,'position'),dept:fv(m,'dept'),email:fv(m,'email'),leaderId:fv(m,'leaderId'),active:fv(m,'active')==='1'};
+    const d={name:fv(m,'name'),position:fv(m,'position'),dept:fv(m,'dept'),email:fv(m,'email'),leaderId:fv(m,'leaderId'),dateHired:fv(m,'dateHired'),active:fv(m,'active')==='1'};
     if(!d.name)return toast('Enter a name');
     const ok=id?await save('employees/'+id,d,true):await save('employees/'+uidGen(),{...d,uid:'',createdAt:Date.now()});
     if(ok){close();toast('Saved')}
@@ -748,6 +853,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.bell'))$('#pop').hi
   let db=null,user=null;
   try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch{}
   try{S.sample=await claude.use('sample')}catch{}
+  try{S.dl=await claude.use('downloads')}catch{}
   S.db=db;S.user=user;
   if(!db){clearTimeout(timer);S.ready=true;route();return}
   try{S.uid=await user?.id()}catch{}
