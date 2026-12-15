@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Podium Admin Office</title>
+<meta name="claude:search" content="An internal admin office app for a boutique hotel, covering HR and accounting. Staff file leave requests that go to a team leader and then to management, report incidents that tag the employees involved, and request disciplinary memos that Claude can draft. Accounting logs supplier billings with invoice numbers, due dates, payment terms and check preparation dates. It looks like a clean back-office tool with a pink header band, tabs and tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fffaf8,#1c1512);--band:light-dark(#ffe3dc,#2a1d18);--panel:light-dark(#ffffff,#251c18);
+--ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f5a,#b3a49c);--line:light-dark(#ecd9d2,#3e2f29);
+--teal:light-dark(#0d7680,#4fb3bc);--claret:light-dark(#990f3d,#ee6a92);--amber:light-dark(#9a5b00,#f0b350);--ok:light-dark(#2f6b2a,#8fd08a);
+--soft:light-dark(#f7eeea,#2e231e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+h1,h2,h3{line-height:1.1;margin:0}
+h1{font-weight:800;font-size:clamp(28px,4.5vw,42px)}
+h2{font-size:24px;font-weight:800}
+h3{font-size:17px;font-weight:600}
+a{color:var(--teal)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
+button.bad{background:var(--claret);border-color:var(--claret);color:#fff}
+button.link{border:0;background:none;color:var(--teal);padding:0 6px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,select,textarea{width:100%;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+textarea{min-height:96px;resize:vertical}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--mute)}
+.band{background:var(--band);border-bottom:1px solid var(--line)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-top:22px;padding-bottom:14px}
+.brand p{margin:4px 0 0;color:var(--mute)}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.bell{position:relative}
+.bell b{position:absolute;top:-6px;right:-6px;background:var(--claret);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;padding:12px 14px;border-bottom:3px solid transparent}
+nav a.on{border-color:var(--claret);color:var(--claret)}
+main{padding:24px 0 64px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sp{justify-content:space-between}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.stat span{color:var(--mute);font-size:14px}
+.stat.hot b{color:var(--claret)}
+.stat.teal b{color:var(--teal)}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600;background:var(--soft)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;border:1px solid currentColor}
+.st.wait{color:var(--amber)}.st.ok{color:var(--ok)}.st.no{color:var(--claret)}.st.info{color:var(--teal)}.st.mute{color:var(--mute)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.tabs button{min-height:38px;border-radius:99px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.list{display:grid;gap:10px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;display:grid;gap:4px}
+.item:hover{border-color:var(--teal)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.steps span{font-size:13px;padding:3px 10px;border-radius:6px;background:var(--soft);color:var(--mute)}
+.steps span.done{background:var(--teal);color:#fff}
+.steps span.fail{background:var(--claret);color:#fff}
+.tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px 4px 2px 0;font-size:14px}
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:start center;padding:24px 12px;overflow-y:auto;z-index:20}
+.modal{background:var(--bg);border-radius:14px;width:min(720px,100%);padding:22px;display:grid;gap:14px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.modal .row.end{justify-content:flex-end}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.form .full{grid-column:1/-1}
+.kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;font-size:15px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;white-space:pre-wrap}
+.note{background:var(--soft);border-left:3px solid var(--teal);padding:10px 12px;border-radius:6px;white-space:pre-wrap}
+.memo{white-space:pre-wrap;font-size:15px;min-height:320px}
+.banner{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.pop{position:absolute;right:0;top:52px;width:min(380px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgb(0 0 0/.2);z-index:15;max-height:70vh;overflow:auto}
+.pop div{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px}
+.pop div.unread{border-left:3px solid var(--claret)}
+.pop div:hover{background:var(--soft)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:30;font-weight:600}
+.checks{display:flex;flex-wrap:wrap;gap:6px;max-height:180px;overflow:auto;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.checks label{display:flex;flex-direction:row;gap:6px;align-items:center;font-weight:400;padding:4px 8px;border-radius:6px;background:var(--soft);min-height:36px}
+.checks input{width:auto;min-height:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.5em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}td.num{text-align:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div class="brand">
+      <h1>The Podium Boutique Hotel</h1>
+      <p>Admin office — HR, accounting and operations</p>
+    </div>
+    <div class="who">
+      <span id="meName" class="chip">Connecting…</span>
+      <span id="meRole" class="chip" hidden></span>
+      <div class="bell"><button id="bellBtn" aria-label="Notifications">Notifications</button><b id="bellCount" hidden></b><div id="pop" class="pop" hidden></div></div>
+    </div>
+  </div>
+  <div class="wrap"><nav id="nav"></nav></div>
+</header>
+<main class="wrap" id="view"><p class="muted">Loading the admin office…</p></main>
+<div id="modalRoot"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dnum=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const fmtD=s=>s?pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'—';
+const fmtT=t=>t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const uidGen=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+const S={db:null,user:null,sample:null,uid:null,admin:false,ready:false,
+  emp:[],leaves:[],inc:[],memos:[],bills:[],notices:[],roles:{},members:{},config:{}};
+const ROLES={employee:'Employee',team_leader:'Team leader',management:'Management',accounting:'Accounting'};
+const LEAVE_TYPES=['Vacation leave','Sick leave','Emergency leave','Bereavement leave','Maternity / paternity leave','Birthday leave','Leave without pay','Other'];
+const MEMO_TYPES={nte:'Notice to explain',susp:'Notice of suspension',fw:'Final warning',term:'Notice of termination'};
+const TERMS={'Upon receipt':0,'COD':0,'7 days':7,'15 days':15,'30 days':30,'45 days':45,'60 days':60,'90 days':90,'None / custom':null};
+const BILL_CATS=['Utilities','Food & beverage supplies','Housekeeping & linen','Repairs & maintenance','Rent & lease','Professional fees','Government & taxes','Payroll related','Marketing','IT & subscriptions','Other'];
+const BILL_ST=['Unpaid','For check preparation','Check prepared','Check released','Paid'];
+
+/* ---------- identity & roles ---------- */
+const member=()=>S.members[S.uid]||null;
+const myEmpId=()=>member()?.employeeId||null;
+const myEmp=()=>S.emp.find(e=>e.id===myEmpId())||null;
+const role=()=>S.admin?'management':(S.roles[S.uid]?.role||'employee');
+const isMgmt=()=>role()==='management';
+const isTL=()=>role()==='team_leader'||isMgmt();
+const canAcct=()=>role()==='accounting'||isMgmt();
+const empName=id=>S.emp.find(e=>e.id===id)?.name||'Unknown employee';
+const emp=id=>S.emp.find(e=>e.id===id);
+const money=n=>{try{return new Intl.NumberFormat('en-PH',{style:'currency',currency:S.config.currency||'PHP'}).format(+n||0)}catch{return (+n||0).toFixed(2)}};
+
+/* ---------- ui helpers ---------- */
+function toast(msg){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.append(t);setTimeout(()=>t.remove(),2600)}
+function modal(html,onMount){
+  const ov=document.createElement('div');ov.className='ov';
+  ov.innerHTML=`<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+  const close=()=>{ov.remove();document.removeEventListener('keydown',key)};
+  const key=e=>{if(e.key==='Escape')close()};
+  document.addEventListener('keydown',key);
+  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('[data-close]'))close()});
+  $('#modalRoot').append(ov);
+  onMount&&onMount(ov.querySelector('.modal'),close);
+  ov.querySelector('input,select,textarea,button:not([data-close])')?.focus();
+  return close;
+}
+const fv=(m,n)=>{const el=m.querySelector(`[name="${n}"]`);return el?el.value.trim():''};
+const empOptions=(sel,filter=()=>true)=>`<option value="">Select…</option>`+S.emp.filter(e=>e.active!==false).filter(filter).sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<option value="${esc(e.id)}" ${e.id===sel?'selected':''}>${esc(e.name)}${e.position?' — '+esc(e.position):''}</option>`).join('');
+async function save(path,data,isUpdate){
+  try{const r=S.db.doc(path);isUpdate?await r.update(data):await r.set(data);return true}
+  catch(e){toast(e?.code==='invalid_argument'?'You don’t have permission to save this.':e?.code==='quota_exceeded'?'Storage is full: ask management to archive old records.':'Could not save. Try again.');return false}
+}
+async function notify(to,text,route,ref){
+  if(!S.db)return;
+  try{await S.db.collection('notices').add({to,text,route,ref:ref||'',at:Date.now(),by:S.uid,readBy:[]})}catch{}
+}
+function emailPrompt(subject,body){
+  const to=(S.config.mgmtEmails||'').split(/[,;\s]+/).filter(Boolean);
+  const href='mailto:'+to.join(',')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+  modal(`<h2>Email management</h2>
+  <p class="muted small">Management has an in-app notification. To also alert them by email, open the email below in your mail app, or copy it.</p>
+  <dl class="kv"><dt>To</dt><dd>${to.length?esc(to.join(', ')):'<em>No management emails set — management can add them under Staff → Settings.</em>'}</dd><dt>Subject</dt><dd>${esc(subject)}</dd></dl>
+  <div class="note small">${esc(body)}</div>
+  <div class="row end">${to.length?`<a href="${esc(href)}" class="chip" style="padding:10px 14px">Open in mail app</a>`:''}<button id="cpE">Copy email text</button><button class="pri" data-close>Done</button></div>`,
+  m=>m.querySelector('#cpE').onclick=async()=>{try{await navigator.clipboard.writeText(`To: ${to.join(', ')}\nSubject: ${subject}\n\n${body}`);toast('Copied')}catch{toast('Copy was blocked')}});
+}
+const appLink=()=>'Open the Podium Admin Office app to review.';
+
+/* ---------- routing ---------- */
+const ROUTES=[
+  {id:'home',label:'Home',ok:()=>true},
+  {id:'leaves',label:'Leave requests',ok:()=>true},
+  {id:'incidents',label:'Incident reports',ok:()=>true},
+  {id:'memos',label:'Memos',ok:()=>isTL()},
+  {id:'billings',label:'Billings',ok:()=>canAcct()},
+  {id:'staff',label:'Staff & settings',ok:()=>isMgmt()},
+];
+let cur='';const viewState={leaves:'mine',incidents:'all',memos:'open',billings:{st:'open',q:'',m:''}};
+function route(){
+  const want=location.hash.slice(1)||'home';
+  const r=ROUTES.find(r=>r.id===want&&r.ok())||ROUTES[0];
+  cur=r.id;
+  $('#nav').innerHTML=ROUTES.filter(r=>r.ok()).map(r=>`<a href="#${r.id}" class="${r.id===cur?'on':''}">${r.label}</a>`).join('');
+  refresh();
+}
+window.addEventListener('hashchange',route);
+
+function refresh(){
+  const v=$('#view');
+  if(!S.ready){return}
+  if(!S.db){v.innerHTML=`<div class="banner"><h3>Sign in to use the admin office</h3><p class="muted">This app keeps its records in a shared database. Open it while signed in to Claude with an account the hotel has shared it with.</p></div>`;return}
+  $('#meName').textContent=myEmp()?.name||'Not linked yet';
+  const rl=$('#meRole');rl.hidden=false;rl.textContent=ROLES[role()];
+  bellRender();
+  if(!member()){renderOnboard(v);return}
+  ({home:renderHome,leaves:renderLeaves,incidents:renderIncidents,memos:renderMemos,billings:renderBills,staff:renderStaff})[cur](v);
+}
+
+/* ---------- onboarding ---------- */
+function renderOnboard(v){
+  if(v.dataset.mode==='onboard')return;
+  v.dataset.mode='onboard';
+  const free=S.emp.filter(e=>!e.uid);
+  v.innerHTML=`<div class="grid g2">
+   <div class="card grid"><h2>Welcome — link your account</h2>
+    <p class="muted">Pick your name from the staff list so your leave requests and reports are filed under you.</p>
+    <label>I am<select id="obPick">${empOptions('',e=>!e.uid)}</select></label>
+    <button class="pri" id="obLink" ${free.length?'':'disabled'}>Link my account</button></div>
+   <div class="card grid"><h2>Not on the list?</h2>
+    <p class="muted">Add yourself. Management can correct your details and set your role later.</p>
+    <div class="form"><label class="full">Full name<input id="obName"></label>
+    <label>Position<input id="obPos" placeholder="Front desk associate"></label>
+    <label>Department<input id="obDept" placeholder="Front office"></label>
+    <label class="full">Work email<input id="obMail" type="email"></label></div>
+    <button id="obNew">Create my staff record</button></div></div>`;
+  S.user?.me?.().then(p=>{if(p){if(!$('#obName').value)$('#obName').value=p.name||'';if(!$('#obMail').value)$('#obMail').value=p.email||''}}).catch(()=>{});
+  $('#obLink').onclick=async()=>{const id=$('#obPick').value;if(!id)return toast('Pick your name first');
+    if(await save('members/'+S.uid,{employeeId:id,at:Date.now()})){await save('employees/'+id,{uid:S.uid},true);v.dataset.mode='';toast('Account linked')}};
+  $('#obNew').onclick=async()=>{const name=$('#obName').value.trim();if(!name)return toast('Enter your name');
+    const id=uidGen();
+    if(await save('employees/'+id,{name,position:$('#obPos').value.trim(),dept:$('#obDept').value.trim(),email:$('#obMail').value.trim(),leaderId:'',uid:S.uid,active:true,createdAt:Date.now()})
+      && await save('members/'+S.uid,{employeeId:id,at:Date.now()})){v.dataset.mode='';toast('Welcome aboard')}};
+}
+
+/* ---------- leave logic ---------- */
+const leaveSt={pending_tl:['Awaiting team leader','wait'],pending_mgmt:['Awaiting management','wait'],approved:['Approved','ok'],rejected:['Declined','no'],cancelled:['Cancelled','mute']};
+const stBadge=(map,s)=>{const[t,c]=map[s]||[s,'mute'];return `<span class="st ${c}">${esc(t)}</span>`};
+const leaveDays=l=>{if(!l.start||!l.end)return 0;const n=dnum(l.end)-dnum(l.start)+1;return l.schedule&&l.schedule.startsWith('Half')?n/2:n};
+function leaveApprover(l){const e=emp(l.employeeId);return e?.leaderId||''}
+const awaitingMeTL=l=>l.status==='pending_tl'&&l.leaderId&&l.leaderId===myEmpId();
+const awaitingMeMg=l=>l.status==='pending_mgmt'&&isMgmt();
+
+function renderLeaves(v){
+  v.dataset.mode='';
+  const tab=viewState.leaves;
+  const tabs=[['mine','My requests'],...(isTL()?[['approve','For my approval']]:[]),...(isMgmt()?[['all','All requests']]:[])];
+  let rows=S.leaves.slice();
+  if(tab==='mine')rows=rows.filter(l=>l.employeeId===myEmpId());
+  if(tab==='approve')rows=rows.filter(l=>awaitingMeTL(l)||awaitingMeMg(l));
+  rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  v.innerHTML=`<div class="row sp"><h2>Leave requests</h2><button class="pri" id="newLeave">Apply for leave</button></div>
+  <p class="muted small">Flow: you apply → your team leader approves → management gives final approval.</p>
+  <div class="tabs">${tabs.map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}</button>`).join('')}</div>
+  ${rows.length?`<table class="stack"><thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Status</th></tr></thead><tbody>${rows.map(l=>`<tr data-id="${esc(l.id)}"><td>${esc(empName(l.employeeId))}</td><td>${esc(l.type)}</td><td>${fmtD(l.start)} – ${fmtD(l.end)}</td><td>${leaveDays(l)}</td><td>${stBadge(leaveSt,l.status)}</td></tr>`).join('')}</tbody></table>`
+   :`<div class="empty">${tab==='approve'?'Nothing is waiting for your approval.':'No leave requests here yet.'}</div>`}`;
+  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.leaves=b.dataset.t;renderLeaves(v)});
+  v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>leaveDetail(r.dataset.id));
+  $('#newLeave').onclick=leaveForm;
+}
+function leaveForm(){
+  const me=myEmp();
+  modal(`<h2>Apply for leave</h2>
+  <div class="form">
+   <label>Leave type<select name="type">${LEAVE_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></label>
+   <label>Schedule<select name="schedule"><option>Whole day(s)</option><option>Half day — morning</option><option>Half day — afternoon</option></select></label>
+   <label>First day of leave<input type="date" name="start" value="${addDays(today(),7)}"></label>
+   <label>Last day of leave<input type="date" name="end" value="${addDays(today(),7)}"></label>
+   <label class="full">Shift / schedule details<small>Your usual shift, and when you return to work</small><input name="shift" placeholder="e.g. 6am–2pm shift; back on duty Jan 12, 6am"></label>
+   <label class="full">Reason for leave<textarea name="reason"></textarea></label>
+   <label class="full">Notes<small>Handover, who covers your shift, contact while away</small><textarea name="notes"></textarea></label>
+  </div>
+  <p class="small muted">${me?.leaderId?`Goes first to your team leader, <strong>${esc(empName(me.leaderId))}</strong>, then to management.`:'You have no team leader on file, so this goes straight to management.'}</p>
+  <div class="row end"><button data-close>Cancel</button><button class="pri" id="sub">Submit request</button></div>`,
+  (m,close)=>m.querySelector('#sub').onclick=async()=>{
+    const d={type:fv(m,'type'),schedule:fv(m,'schedule'),start:fv(m,'start'),end:fv(m,'end'),shift:fv(m,'shift'),reason:fv(m,'reason'),notes:fv(m,'notes')};
+    if(!d.start||!d.end)return toast('Choose your leave dates');
+    if(d.end<d.start)return toast('The last day is before the first day');
+    if(!d.reason)return toast('Add a reason for your leave');
+    const leaderId=me?.leaderId||'';
+    const id=uidGen();
+    const rec={...d,employeeId:myEmpId(),leaderId,status:leaderId?'pending_tl':'pending_mgmt',createdAt:Date.now(),createdBy:S.uid,tl:null,mg:null};
+    if(!await save('leaves/'+id,rec))return;
+    close();toast('Leave request submitted');
+    const who=empName(myEmpId());
+    if(leaderId)notify(leaderId,`${who} applied for ${d.type} (${fmtD(d.start)} – ${fmtD(d.end)}). Your approval is needed.`,'leaves',id);
+    else{notify('mgmt',`${who} applied for ${d.type} (${fmtD(d.start)} – ${fmtD(d.end)}). No team leader on file — final approval needed.`,'leaves',id);
+      emailPrompt(`Leave request for approval — ${who}`,`${who} has applied for ${d.type} from ${fmtD(d.start)} to ${fmtD(d.end)} (${leaveDays(rec)} day/s).\nReason: ${d.reason}\n\n${appLink()}`)}
+  });
+}
+function leaveDetail(id){
+  const l=S.leaves.find(x=>x.id===id);if(!l)return;
+  const tlCan=awaitingMeTL(l), mgCan=awaitingMeMg(l), mine=l.employeeId===myEmpId();
+  const step=(label,state)=>`<span class="${state}">${label}</span>`;
+  const tlState=l.tl?(l.tl.decision==='approved'?'done':'fail'):'';
+  const mgState=l.mg?(l.mg.decision==='approved'?'done':'fail'):'';
+  modal(`<div class="row sp"><h2>${esc(l.type)}</h2>${stBadge(leaveSt,l.status)}</div>
+  <div class="steps">${step('Submitted','done')}${l.leaderId?step('Team leader'+(l.tl?(l.tl.decision==='approved'?' ✓':' ✕'):''),tlState):''}${step('Management'+(l.mg?(l.mg.decision==='approved'?' ✓':' ✕'):''),mgState)}</div>
+  <dl class="kv"><dt>Employee</dt><dd>${esc(empName(l.employeeId))}</dd><dt>Dates</dt><dd>${fmtD(l.start)} – ${fmtD(l.end)} (${leaveDays(l)} day/s)</dd>
+  <dt>Schedule</dt><dd>${esc(l.schedule)}${l.shift?'\n'+esc(l.shift):''}</dd><dt>Reason</dt><dd>${esc(l.reason)}</dd>${l.notes?`<dt>Notes</dt><dd>${esc(l.notes)}</dd>`:''}
+  <dt>Filed</dt><dd>${fmtT(l.createdAt)}</dd><dt>Team leader</dt><dd>${l.leaderId?esc(empName(l.leaderId)):'None — sent straight to management'}</dd></dl>
+  ${l.tl?`<div class="note"><strong>Team leader ${l.tl.decision==='approved'?'approved':'declined'}</strong> · ${fmtT(l.tl.at)}${l.tl.note?`\nNote for management: ${esc(l.tl.note)}`:''}</div>`:''}
+  ${l.mg?`<div class="note"><strong>Management ${l.mg.decision==='approved'?'approved':'declined'}</strong> · ${fmtT(l.mg.at)}${l.mg.note?`\n${esc(l.mg.note)}`:''}</div>`:''}
+  ${tlCan?`<label>Note for management<small>Optional — coverage, concerns, recommendation</small><textarea id="dn"></textarea></label>`:''}
+  ${mgCan?`<label>Management remarks<small>Optional — visible to the employee</small><textarea id="dn"></textarea></label>`:''}
+  ${l.status==='pending_mgmt'&&!isMgmt()&&l.leaderId?'<p class="small muted">Waiting for management. Final approval needs the team leader’s approval first — done.</p>':''}
+  <div class="row end"><button data-close>Close</button>
+   ${mine&&l.status.startsWith('pending')?'<button id="cx">Cancel request</button>':''}
+   ${tlCan||mgCan?'<button class="bad" id="no">Decline</button><button class="pri" id="yes">Approve</button>':''}</div>`,
+  (m,close)=>{
+    const decide=async dec=>{
+      const note=m.querySelector('#dn')?.value.trim()||'';
+      const stamp={decision:dec,note,by:S.uid,byEmp:myEmpId(),at:Date.now()};
+      const who=empName(l.employeeId);
+      if(tlCan){
+        if(!await save('leaves/'+id,{tl:stamp,status:dec==='approved'?'pending_mgmt':'rejected'},true))return;
+        close();
+        if(dec==='approved'){
+          notify('mgmt',`${empName(myEmpId())} approved ${who}'s ${l.type} (${fmtD(l.start)} – ${fmtD(l.end)}). Final approval needed.`,'leaves',id);
+          notify(l.employeeId,`Your team leader approved your ${l.type}. It is now with management.`,'leaves',id);
+          emailPrompt(`Leave for final approval — ${who}`,`${who}'s ${l.type} from ${fmtD(l.start)} to ${fmtD(l.end)} (${leaveDays(l)} day/s) was approved by team leader ${empName(myEmpId())} and needs your final approval.\nReason: ${l.reason}${note?`\nTeam leader's note: ${note}`:''}\n\n${appLink()}`);
+        }else{notify(l.employeeId,`Your ${l.type} (${fmtD(l.start)}) was declined by your team leader.`,'leaves',id);toast('Declined')}
+      }else{
+        if(!await save('leaves/'+id,{mg:stamp,status:dec},true))return;
+        close();toast(dec==='approved'?'Leave approved':'Leave declined');
+        notify(l.employeeId,`Management ${dec==='approved'?'approved':'declined'} your ${l.type} (${fmtD(l.start)} – ${fmtD(l.end)}).`,'leaves',id);
+        if(l.leaderId)notify(l.leaderId,`Management ${dec} ${who}'s ${l.type} (${fmtD(l.start)}).`,'leaves',id);
+      }
+    };
+    m.querySelector('#yes')&&(m.querySelector('#yes').onclick=()=>decide('approved'));
+    m.querySelector('#no')&&(m.querySelector('#no').onclick=()=>decide('rejected'));
+    m.querySelector('#cx')&&(m.querySelector('#cx').onclick=async()=>{if(await save('leaves/'+id,{status:'cancelled'},true)){close();toast('Request cancelled')}});
+  });
+}
+
+/* ---------- incidents ---------- */
+const incSt={open:['Open','wait'],review:['Under review','info'],memo:['Memo requested','info'],closed:['Closed','mute']};
+const SEV=['Minor','Moderate','Serious','Critical'];
+function renderIncidents(v){
+  v.dataset.mode='';
+  const tab=viewState.incidents;
+  let rows=S.inc.slice();
+  if(!isTL())rows=rows.filter(i=>i.reportedBy===S.uid||(i.involved||[]).includes(myEmpId()));
+  if(tab==='open')rows=rows.filter(i=>i.status!=='closed');
+  rows.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
+  v.innerHTML=`<div class="row sp"><h2>Incident reports</h2><button class="pri" id="newInc">Report an incident</button></div>
+  <p class="muted small">${isTL()?'Every report notifies management and is tagged to each employee involved.':'You see reports you filed. Management is notified of every report.'}</p>
+  <div class="tabs"><button data-t="all" class="${tab==='all'?'on':''}">All</button><button data-t="open" class="${tab==='open'?'on':''}">Not closed</button></div>
+  ${rows.length?`<div class="list">${rows.map(i=>`<div class="item" data-id="${esc(i.id)}"><div class="row sp"><h3>${esc(i.title||'Incident')}</h3>${stBadge(incSt,i.status)}</div>
+   <div class="small muted">${fmtD(i.date)}${i.time?' · '+esc(i.time):''}${i.location?' · '+esc(i.location):''} · ${esc(i.severity||'')}</div>
+   <div>${(i.involved||[]).map(e=>`<span class="tag">${esc(empName(e))}</span>`).join('')}</div></div>`).join('')}</div>`:'<div class="empty">No incident reports.</div>'}`;
+  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.incidents=b.dataset.t;renderIncidents(v)});
+  v.querySelectorAll('.item').forEach(r=>r.onclick=()=>incDetail(r.dataset.id));
+  $('#newInc').onclick=incForm;
+}
+function incForm(){
+  modal(`<h2>Incident report</h2>
+  <div class="form">
+   <label class="full">Short title<input name="title" placeholder="e.g. Guest complaint at front desk"></label>
+   <label>Date of incident<input type="date" name="date" value="${today()}"></label>
+   <label>Time<input type="time" name="time"></label>
+   <label>Location<input name="location" placeholder="Lobby, room 304, kitchen…"></label>
+   <label>Severity<select name="severity">${SEV.map(s=>`<option>${s}</option>`).join('')}</select></label>
+   <div class="full"><label>Employees involved</label><input id="fEmp" placeholder="Filter names…" style="margin:4px 0 6px">
+    <div class="checks" id="eList">${S.emp.filter(e=>e.active!==false).sort((a,b)=>a.name.localeCompare(b.name)).map(e=>`<label data-n="${esc(e.name.toLowerCase())}"><input type="checkbox" value="${esc(e.id)}">${esc(e.name)}</label>`).join('')||'<span class="muted small">No staff on file yet.</span>'}</div></div>
+   <label class="full">Others involved<small>Guests, suppliers, visitors (names or descriptions)</small><input name="others"></label>
+   <label class="full">Description of incident<small>What happened, in order, with facts only</small><textarea name="desc" style="min-height:150px"></textarea></label>
+   <label class="full">Action taken<textarea name="action"></textarea></label>
+   <label class="full">Witnesses<input name="witness"></label>
+  </div>
+  <div class="row end"><button data-close>Cancel</button><button class="pri" id="sub">Submit report</button></div>`,
+  (m,close)=>{
+    m.querySelector('#fEmp').oninput=e=>{const q=e.target.value.toLowerCase();m.querySelectorAll('#eList label').forEach(l=>l.hidden=!l.dataset.n.includes(q))};
+    m.querySelector('#sub').onclick=async()=>{
+      const involved=[...m.querySelectorAll('#eList input:checked')].map(c=>c.value);
+      const d={title:fv(m,'title'),date:fv(m,'date'),time:fv(m,'time'),location:fv(m,'location'),severity:fv(m,'severity'),others:fv(m,'others'),desc:fv(m,'desc'),action:fv(m,'action'),witness:fv(m,'witness')};
+      if(!d.date||!d.desc)return toast('Add the date and a description');
+      if(!d.title)d.title='Incident on '+fmtD(d.date);
+      const id=uidGen();
+      if(!await save('incidents/'+id,{...d,involved,status:'open',reportedBy:S.uid,reporterEmp:myEmpId(),createdAt:Date.now(),log:[]}))return;
+      close();toast('Incident reported');
+      const names=involved.map(empName).join(', ')||'none tagged';
+      notify('mgmt',`Incident reported by ${empName(myEmpId())}: ${d.title} (${fmtD(d.date)}). Involved: ${names}.`,'incidents',id);
+      emailPrompt(`Incident report — ${d.title}`,`An incident report was filed by ${empName(myEmpId())}.\nDate: ${fmtD(d.date)} ${d.time}\nLocation: ${d.location}\nSeverity: ${d.severity}\nEmployees involved: ${names}\n\n${d.desc}\n\n${appLink()}`);
+    };
+  });
+}
+function incDetail(id){
+  const i=S.inc.find(x=>x.id===id);if(!i)return;
+  const memos=S.memos.filter(m=>m.incidentId===id);
+  modal(`<div class="row sp"><h2>${esc(i.title)}</h2>${stBadge(incSt,i.status)}</div>
+  <dl class="kv"><dt>Date</dt><dd>${fmtD(i.date)} ${esc(i.time||'')}</dd><dt>Location</dt><dd>${esc(i.location||'—')}</dd><dt>Severity</dt><dd>${esc(i.severity)}</dd>
+  <dt>Employees</dt><dd>${(i.involved||[]).map(e=>`<span class="tag">${esc(empName(e))}</span>`).join('')||'—'}</dd>
+  ${i.others?`<dt>Others</dt><dd>${esc(i.others)}</dd>`:''}<dt>Reported by</dt><dd>${esc(empName(i.reporterEmp))} · ${fmtT(i.createdAt)}</dd>
+  ${i.witness?`<dt>Witnesses</dt><dd>${esc(i.witness)}</dd>`:''}</dl>
+  <div class="note">${esc(i.desc)}</div>
+  ${i.action?`<p class="small"><strong>Action taken:</strong> ${esc(i.action)}</p>`:''}
+  ${(i.log||[]).map(n=>`<div class="note small"><strong>${esc(empName(n.emp))}</strong> · ${fmtT(n.at)}\n${esc(n.text)}</div>`).join('')}
+  ${memos.length?`<p class="small"><strong>Memos:</strong> ${memos.map(mm=>`${esc(MEMO_TYPES[mm.type])} → ${esc(empName(mm.employeeId))} (${esc(memoSt[mm.status]?.[0]||mm.status)})`).join('; ')}</p>`:''}
+  ${isTL()?`<label>Add a follow-up note<textarea id="fn"></textarea></label>`:''}
+  <div class="row end"><button data-close>Close</button>
+  ${isTL()?`<button id="addN">Add note</button><button id="mk">Request memo</button>`:''}
+  ${isMgmt()?`<select id="st" style="width:auto">${Object.entries(incSt).map(([k,[t]])=>`<option value="${k}" ${k===i.status?'selected':''}>${t}</option>`).join('')}</select>`:''}</div>`,
+  (m,close)=>{
+    m.querySelector('#addN')&&(m.querySelector('#addN').onclick=async()=>{const t=m.querySelector('#fn').value.trim();if(!t)return;
+      if(await save('incidents/'+id,{log:[...(i.log||[]),{emp:myEmpId(),at:Date.now(),text:t}]},true)){close();toast('Note added')}});
+    m.querySelector('#mk')&&(m.querySelector('#mk').onclick=()=>{close();memoForm({incidentId:id,employeeId:(i.involved||[])[0]||''})});
+    m.querySelector('#st')&&(m.querySelector('#st').onchange=async e=>{if(await save('incidents/'+id,{status:e.target.value},true))toast('Status updated')});
+  });
+}
+
+/* ---------- memos ---------- */
+const memoSt={requested:['Requested','wait'],drafted:['Draft ready','info'],issued:['Issued','ok'],cancelled:['Cancelled','mute']};
+function renderMemos(v){
+  v.dataset.mode='';
+  const tab=viewState.memos;
+  let rows=S.memos.slice();
+  if(!isMgmt())rows=rows.filter(m=>m.requestedBy===S.uid);
+  if(tab==='open')rows=rows.filter(m=>m.status==='requested'||m.status==='drafted');
+  rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  v.innerHTML=`<div class="row sp"><h2>Memos</h2><button class="pri" id="newMemo">Request a memo</button></div>
+  <p class="muted small">Team leaders and management request a memo; management drafts it (Claude can write the first draft), reviews and issues it.</p>
+  <div class="tabs"><button data-t="open" class="${tab==='open'?'on':''}">In progress</button><button data-t="all" class="${tab==='all'?'on':''}">All</button></div>
+  ${rows.length?`<table class="stack"><thead><tr><th>Memo</th><th>Employee</th><th>Requested</th><th>By</th><th>Status</th></tr></thead><tbody>${rows.map(mm=>`<tr data-id="${esc(mm.id)}"><td>${esc(MEMO_TYPES[mm.type])}</td><td>${esc(empName(mm.employeeId))}</td><td>${fmtT(mm.createdAt)}</td><td>${esc(empName(mm.requesterEmp))}</td><td>${stBadge(memoSt,mm.status)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No memos here.</div>'}`;
+  v.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{viewState.memos=b.dataset.t;renderMemos(v)});
+  v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>memoDetail(r.dataset.id));
+  $('#newMemo').onclick=()=>memoForm({});
+}
+function memoForm(pre){
+  const incs=S.inc.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  modal(`<h2>Request a memo</h2>
+  <div class="form">
+   <label>Memo type<select name="type">${Object.entries(MEMO_TYPES).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select></label>
+   <label>Addressed to<select name="employeeId">${empOptions(pre.employeeId)}</select></label>
+   <label class="full">Related incident report<small>Optional</small><select name="incidentId"><option value="">None</option>${incs.map(i=>`<option value="${esc(i.id)}" ${i.id===pre.incidentId?'selected':''}>${fmtD(i.date)} — ${esc(i.title)}</option>`).join('')}</select></label>
+   <label class="full">Facts and grounds<small>What happened, which policy or rule was breached, prior offences</small><textarea name="facts" style="min-height:130px"></textarea></label>
+   <label>Reply / hearing deadline<small>For notices to explain</small><input type="date" name="replyBy" value="${addDays(today(),5)}"></label>
+   <label>Effective date<small>Suspension start or termination date</small><input type="date" name="effective"></label>
+   <label>Suspension ends<small>For suspensions only</small><input type="date" name="suspEnd"></label>
+   <label class="full">Note to management<textarea name="note"></textarea></label>
+  </div>
+  <div class="row end"><button data-close>Cancel</button><button class="pri" id="sub">Send request</button></div>`,
+  (m,close)=>m.querySelector('#sub').onclick=async()=>{
+    const d={type:fv(m,'type'),employeeId:fv(m,'employeeId'),incidentId:fv(m,'incidentId'),facts:fv(m,'facts'),replyBy:fv(m,'replyBy'),effective:fv(m,'effective'),suspEnd:fv(m,'suspEnd'),note:fv(m,'note')};
+    if(!d.employeeId||!d.facts)return toast('Choose the employee and describe the facts');
+    const id=uidGen();
+    if(!await save('memos/'+id,{...d,status:'requested',draft:'',requestedBy:S.uid,requesterEmp:myEmpId(),createdAt:Date.now()}))return;
+    if(d.incidentId)save('incidents/'+d.incidentId,{status:'memo'},true);
+    close();toast('Memo requested');
+    notify('mgmt',`${empName(myEmpId())} requested a ${MEMO_TYPES[d.type]} for ${empName(d.employeeId)}.`,'memos',id);
+  });
+}
+function memoTemplate(mm){
+  const e=emp(mm.employeeId)||{},inc=S.inc.find(i=>i.id===mm.incidentId),from=empName(myEmpId()),pos=myEmp()?.position||'Management';
+  const head=`THE PODIUM BOUTIQUE HOTEL\nMEMORANDUM\n\nTO: ${e.name||''}${e.position?', '+e.position:''}${e.dept?' — '+e.dept:''}\nFROM: ${from}, ${pos}\nDATE: ${fmtD(today())}\nSUBJECT: ${MEMO_TYPES[mm.type].toUpperCase()}\n\n`;
+  const facts=`${mm.facts}${inc?`\n\n(Reference: Incident report dated ${fmtD(inc.date)} — ${inc.title})`:''}`;
+  const sign=`\n\n_____________________\n${from}\n${pos}\n\nReceived by:\n_____________________\n${e.name||''}    Date: __________`;
+  if(mm.type==='nte')return head+`This is to formally require you to explain in writing why no disciplinary action should be taken against you in connection with the following:\n\n${facts}\n\nPlease submit your written explanation to the HR / Admin Office on or before ${fmtD(mm.replyBy)}. You may also request a meeting to be heard and to present any evidence in your defense. Failure to submit an explanation by this date will be taken as a waiver of your right to be heard, and management will decide based on the facts available.`+sign;
+  if(mm.type==='susp')return head+`After reviewing the facts and your explanation (if any) regarding the following:\n\n${facts}\n\nmanagement has decided to impose a suspension without pay from ${fmtD(mm.effective)} to ${fmtD(mm.suspEnd)}. You are expected to report back for duty on the next scheduled shift after ${fmtD(mm.suspEnd)}.\n\nPlease be reminded that a repetition of this or a similar offence may result in more severe disciplinary action, up to and including termination of employment.`+sign;
+  if(mm.type==='fw')return head+`This serves as your FINAL WARNING regarding the following:\n\n${facts}\n\nYou have been previously reminded of the hotel's standards and policies. Any further violation of the same or any other company rule will result in more severe disciplinary action, which may include termination of employment.\n\nWe trust that you will take this warning seriously and correct your conduct immediately.`+sign;
+  return head+`After due process, including the notice to explain issued to you and the opportunity given to you to be heard, management has found sufficient grounds for the termination of your employment based on the following:\n\n${facts}\n\nAccordingly, your employment with The Podium Boutique Hotel is terminated effective ${fmtD(mm.effective)}. Please coordinate with the HR / Admin Office for the turnover of company property and the processing of your final pay and clearance.`+sign;
+}
+function memoDetail(id){
+  const mm=S.memos.find(x=>x.id===id);if(!mm)return;
+  const e=emp(mm.employeeId)||{},inc=S.inc.find(i=>i.id===mm.incidentId);
+  const edit=isMgmt();
+  modal(`<div class="row sp"><h2>${esc(MEMO_TYPES[mm.type])}</h2>${stBadge(memoSt,mm.status)}</div>
+  <dl class="kv"><dt>Employee</dt><dd>${esc(e.name||'—')}${e.position?' · '+esc(e.position):''}</dd><dt>Requested by</dt><dd>${esc(empName(mm.requesterEmp))} · ${fmtT(mm.createdAt)}</dd>
+  ${inc?`<dt>Incident</dt><dd>${fmtD(inc.date)} — ${esc(inc.title)}</dd>`:''}
+  ${mm.type==='nte'?`<dt>Reply by</dt><dd>${fmtD(mm.replyBy)}</dd>`:''}${mm.effective?`<dt>Effective</dt><dd>${fmtD(mm.effective)}${mm.suspEnd?' to '+fmtD(mm.suspEnd):''}</dd>`:''}</dl>
+  <div class="note">${esc(mm.facts)}</div>${mm.note?`<p class="small"><strong>Note to management:</strong> ${esc(mm.note)}</p>`:''}
+  ${edit?`<div class="row"><button id="ai" ${S.sample?'':'hidden'}>Draft with Claude</button><button id="tp">Fill from template</button><span id="aiSt" class="small muted"></span></div>`:''}
+  <label>Memo text<textarea id="dr" class="memo" ${edit?'':'readonly'}>${esc(mm.draft||'')}</textarea></label>
+  <div class="row end"><button data-close>Close</button><button id="cp">Copy memo</button>
+   ${edit?`<button id="sv">Save draft</button>${mm.status!=='issued'?'<button class="pri" id="is">Mark as issued</button>':''}`:''}</div>`,
+  (m,close)=>{
+    const dr=m.querySelector('#dr');
+    m.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(dr.value);toast('Memo copied')}catch{toast('Copy was blocked')}};
+    if(!edit)return;
+    m.querySelector('#tp').onclick=()=>{dr.value=memoTemplate(mm)};
+    const ai=m.querySelector('#ai');let ctl=null;
+    ai.onclick=async()=>{
+      if(ctl){ctl.abort();return}
+      ctl=new AbortController();ai.textContent='Stop';m.querySelector('#aiSt').textContent='Claude is drafting…';
+      const prompt=`You are drafting an HR memo for The Podium Boutique Hotel.
+Memo type: ${MEMO_TYPES[mm.type]}
+Employee: ${e.name||''}, ${e.position||''}, ${e.dept||''} department
+Issued by: ${empName(myEmpId())}, ${myEmp()?.position||'Management'}
+Date: ${fmtD(today())}
+${mm.type==='nte'?'Written explanation due: '+fmtD(mm.replyBy):''}
+${mm.effective?'Effective date: '+fmtD(mm.effective):''}${mm.suspEnd?' — suspension ends '+fmtD(mm.suspEnd):''}
+Facts and grounds (from the requester):
+${mm.facts}
+${inc?`Related incident report (${fmtD(inc.date)}, ${inc.location||''}): ${inc.title}\n${inc.desc}`:''}
+${S.config.memoGuide?'House rules / legal guidance to follow:\n'+S.config.memoGuide:''}
+
+Write the complete memo in formal, respectful English, ready to print: a header block (TO, FROM, DATE, SUBJECT), body paragraphs that state the specific facts and the policy breached, the consequence or required action with the dates above, the employee's right to be heard where relevant, and signature lines for the issuer and an acknowledgment line for the employee. Do not invent facts, names, policy numbers or dates that are not given; leave a clearly marked blank like ________ where something is missing. Output only the memo text, no commentary.`;
+      try{const r=await S.sample(prompt,{signal:ctl.signal,modelTier:'default',onText:({text})=>{dr.value=text}});dr.value=r.text;m.querySelector('#aiSt').textContent='Draft ready — review before saving.'}
+      catch(err){m.querySelector('#aiSt').textContent=err?.code==='not_granted'?'Claude drafting isn’t available here — use the template.':err?.name==='AbortError'?'Stopped.':'Drafting failed — try again or use the template.'}
+      ctl=null;ai.textContent='Draft with Claude';
+    };
+    m.querySelector('#sv').onclick=async()=>{if(await save('memos/'+id,{draft:dr.value,status:mm.status==='issued'?'issued':'drafted',draftedBy:S.uid,draftedAt:Date.now()},true)){toast('Draft saved');if(mm.status==='requested')notify(mm.requesterEmp||'mgmt',`Your ${MEMO_TYPES[mm.type]} request for ${e.name} has a draft.`,'memos',id)}};
+    m.querySelector('#is')&&(m.querySelector('#is').onclick=async()=>{if(!dr.value.trim())return toast('Write or draft the memo first');
+      if(await save('memos/'+id,{draft:dr.value,status:'issued',issuedAt:Date.now(),issuedBy:S.uid},true)){close();toast('Marked as issued');
+        if(mm.requesterEmp)notify(mm.requesterEmp,`${MEMO_TYPES[mm.type]} for ${e.name} was issued.`,'memos',id)}});
+  });
+}
+
+/* ---------- billings ---------- */
+function billState(b){
+  if(b.status==='Paid')return['Paid','ok'];
+  const t=today();
+  if(b.due&&b.due<t)return['Overdue','no'];
+  if(b.due&&dnum(b.due)-dnum(t)<=7)return['Due soon','wait'];
+  return[b.status||'Unpaid','info'];
+}
+function renderBills(v){
+  const f=viewState.billings;
+  if(v.dataset.mode!=='bills'){
+    v.dataset.mode='bills';
+    v.innerHTML=`<div class="row sp"><h2>Billings received</h2><div class="row"><button id="csv">Copy as CSV</button><button class="pri" id="newBill">Log a billing</button></div></div>
+    <div class="grid g4" id="bStats" style="margin:16px 0"></div>
+    <div class="row" style="margin-bottom:12px">
+     <input id="bq" placeholder="Search payee, invoice, SOA, check no…" style="flex:2 1 220px" value="${esc(f.q)}">
+     <select id="bst" style="flex:1 1 150px"><option value="open">Not yet paid</option><option value="overdue">Overdue</option><option value="soon">Due in 7 days</option><option value="check">Checks to prepare</option><option value="paid">Paid</option><option value="all">All</option></select>
+     <input type="month" id="bm" style="flex:1 1 150px" value="${esc(f.m)}" aria-label="Billing month">
+    </div><div id="bList"></div>`;
+    $('#bst').value=f.st;
+    $('#bq').oninput=e=>{f.q=e.target.value;billList()};
+    $('#bst').onchange=e=>{f.st=e.target.value;billList()};
+    $('#bm').onchange=e=>{f.m=e.target.value;billList()};
+    $('#newBill').onclick=()=>billForm();
+    $('#csv').onclick=async()=>{
+      const cols=['payee','invoiceNo','soaNo','category','description','billDate','received','amount','terms','due','checkBy','status','checkNo','bank','paidDate','orNo','notes'];
+      const q=x=>`"${String(x??'').replace(/"/g,'""')}"`;
+      const txt=[cols.join(','),...filteredBills().map(b=>cols.map(c=>q(b[c])).join(','))].join('\n');
+      try{await navigator.clipboard.writeText(txt);toast('Copied — paste into Excel or Sheets')}catch{toast('Copy was blocked')}
+    };
+  }
+  billStats();billList();
+}
+function filteredBills(){
+  const f=viewState.billings,t=today(),q=f.q.toLowerCase();
+  return S.bills.filter(b=>{
+    if(f.m&&!(b.billDate||'').startsWith(f.m))return false;
+    if(q&&![b.payee,b.invoiceNo,b.soaNo,b.checkNo,b.description,b.orNo].join(' ').toLowerCase().includes(q))return false;
+    const paid=b.status==='Paid';
+    if(f.st==='open')return !paid;
+    if(f.st==='paid')return paid;
+    if(f.st==='overdue')return !paid&&b.due&&b.due<t;
+    if(f.st==='soon')return !paid&&b.due&&b.due>=t&&dnum(b.due)-dnum(t)<=7;
+    if(f.st==='check')return !paid&&(b.status==='For check preparation'||(b.checkBy&&!b.checkNo));
+    return true;
+  }).sort((a,b)=>(a.status==='Paid')-(b.status==='Paid')||(a.due||'9999').localeCompare(b.due||'9999'));
+}
+function billStats(){
+  const t=today(),open=S.bills.filter(b=>b.status!=='Paid');
+  const sum=a=>a.reduce((s,b)=>s+(+b.amount||0),0);
+  const over=open.filter(b=>b.due&&b.due<t),soon=open.filter(b=>b.due&&b.due>=t&&dnum(b.due)-dnum(t)<=7);
+  const chk=open.filter(b=>b.checkBy&&!b.checkNo&&dnum(b.checkBy)-dnum(t)<=7);
+  const mo=t.slice(0,7),paidMo=S.bills.filter(b=>b.status==='Paid'&&(b.paidDate||'').startsWith(mo));
+  $('#bStats').innerHTML=[
+    ['teal',money(sum(open)),`Outstanding · ${open.length} billing${open.length===1?'':'s'}`],
+    [over.length?'hot':'',money(sum(over)),`Overdue · ${over.length}`],
+    ['',money(sum(soon)),`Due in the next 7 days · ${soon.length}`],
+    ['',String(chk.length),'Checks to prepare this week'],
+    ['',money(sum(paidMo)),'Paid this month'],
+  ].map(([c,b,s])=>`<div class="card stat ${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+}
+function billList(){
+  const rows=filteredBills();
+  const total=rows.reduce((s,b)=>s+(+b.amount||0),0);
+  $('#bList').innerHTML=rows.length?`<table class="stack"><thead><tr><th>Payee</th><th>Invoice / SOA</th><th>Billed</th><th>Amount</th><th>Due</th><th>Check by</th><th>Status</th></tr></thead><tbody>${rows.map(b=>{const[st,c]=billState(b);return `<tr data-id="${esc(b.id)}"><td><strong>${esc(b.payee)}</strong><div class="small muted">${esc(b.category||'')}</div></td><td>${esc(b.invoiceNo||'—')}${b.soaNo?`<div class="small muted">SOA ${esc(b.soaNo)}</div>`:''}</td><td>${fmtD(b.billDate)}</td><td class="num">${money(b.amount)}</td><td>${fmtD(b.due)}<div class="small muted">${esc(b.terms||'')}</div></td><td>${fmtD(b.checkBy)}${b.checkNo?`<div class="small muted">Chk ${esc(b.checkNo)}</div>`:''}</td><td><span class="st ${c}">${esc(st)}</span></td></tr>`}).join('')}</tbody></table>
+  <p class="small muted" style="text-align:right">${rows.length} shown · total ${money(total)}</p>`:'<div class="empty">No billings match.</div>';
+  $('#bList').querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>billForm(r.dataset.id));
+}
+function billForm(id){
+  const b=id?S.bills.find(x=>x.id===id):{};if(id&&!b)return;
+  const o=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
+  modal(`<h2>${id?'Billing — '+esc(b.payee):'Log a billing'}</h2>
+  <div class="form">
+   <label class="full">Payee / supplier<input name="payee" value="${esc(b.payee)}"></label>
+   <label>Invoice no.<input name="invoiceNo" value="${esc(b.invoiceNo)}"></label>
+   <label>Statement of account no.<input name="soaNo" value="${esc(b.soaNo)}"></label>
+   <label>Category<select name="category">${o(BILL_CATS,b.category)}</select></label>
+   <label>Amount<input name="amount" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(b.amount)}"></label>
+   <label class="full">Description / particulars<textarea name="description">${esc(b.description)}</textarea></label>
+   <label>Billing / invoice date<input type="date" name="billDate" value="${esc(b.billDate||today())}"></label>
+   <label>Date received<input type="date" name="received" value="${esc(b.received||today())}"></label>
+   <label>Payment terms<select name="terms">${o(Object.keys(TERMS),b.terms||'30 days')}</select></label>
+   <label>Due date<small>Filled from the terms; change if needed</small><input type="date" name="due" value="${esc(b.due)}"></label>
+   <label>Check to be prepared by<small>When management should make the check</small><input type="date" name="checkBy" value="${esc(b.checkBy)}"></label>
+   <label>Status<select name="status">${o(BILL_ST,b.status||'Unpaid')}</select></label>
+   <label>Check no.<input name="checkNo" value="${esc(b.checkNo)}"></label>
+   <label>Bank / account<input name="bank" value="${esc(b.bank)}"></label>
+   <label>Date paid<input type="date" name="paidDate" value="${esc(b.paidDate)}"></label>
+   <label>Official receipt no.<input name="orNo" value="${esc(b.orNo)}"></label>
+   <label class="full">Notes<textarea name="notes">${esc(b.notes)}</textarea></label>
+  </div>
+  ${id?`<p class="small muted">Logged ${fmtT(b.createdAt)}${b.updatedAt?' · last changed '+fmtT(b.updatedAt):''}</p>`:''}
+  <div class="row end">${id&&isMgmt()?'<button class="bad" id="del">Delete</button>':''}<button data-close>Cancel</button><button class="pri" id="sv">${id?'Save changes':'Log billing'}</button></div>`,
+  (m,close)=>{
+    const due=m.querySelector('[name=due]'),cb=m.querySelector('[name=checkBy]');let dueTouched=!!b.due,cbTouched=!!b.checkBy;
+    due.oninput=()=>{dueTouched=true;fillCb()};cb.oninput=()=>cbTouched=true;
+    const fillCb=()=>{if(!cbTouched)cb.value=due.value?addDays(due.value,-3):''};
+    const calc=()=>{if(!dueTouched){const n=TERMS[fv(m,'terms')],bd=fv(m,'billDate');due.value=(n!=null&&bd)?addDays(bd,n):''}fillCb()};
+    m.querySelector('[name=terms]').onchange=()=>{dueTouched=false;calc()};m.querySelector('[name=billDate]').onchange=calc;
+    if(!id)calc();
+    m.querySelector('[name=status]').onchange=e=>{if(e.target.value==='Paid'&&!fv(m,'paidDate'))m.querySelector('[name=paidDate]').value=today()};
+    m.querySelector('#sv').onclick=async()=>{
+      const f=['payee','invoiceNo','soaNo','category','description','billDate','received','terms','due','checkBy','status','checkNo','bank','paidDate','orNo','notes'];
+      const d=Object.fromEntries(f.map(k=>[k,fv(m,k)]));d.amount=Math.round((parseFloat(fv(m,'amount'))||0)*100)/100;
+      if(!d.payee||!d.amount)return toast('Payee and amount are required');
+      const dup=S.bills.find(x=>x.id!==id&&d.invoiceNo&&x.invoiceNo===d.invoiceNo&&x.payee.toLowerCase()===d.payee.toLowerCase());
+      if(dup&&!m.dataset.dupOk){m.dataset.dupOk=1;return toast('Invoice '+d.invoiceNo+' from this payee is already logged. Save again to log it anyway.')}
+      const nid=id||uidGen();
+      const rec=id?{...d,updatedAt:Date.now(),updatedBy:S.uid}:{...d,createdAt:Date.now(),createdBy:S.uid};
+      if(!await save('bills/'+nid,rec,!!id))return;
+      close();toast(id?'Billing updated':'Billing logged');
+      if(!id&&d.checkBy)notify('mgmt',`New billing from ${d.payee}: ${money(d.amount)}. Check to be prepared by ${fmtD(d.checkBy)}${d.due?', due '+fmtD(d.due):''}.`,'billings',nid);
+    };
+    m.querySelector('#del')&&(m.querySelector('#del').onclick=async e=>{if(e.target.dataset.sure){try{await S.db.doc('bills/'+id).delete();close();toast('Billing deleted')}catch{toast('Could not delete')}}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}});
+  });
+}
+
+/* ---------- home ---------- */
+function renderHome(v){
+  v.dataset.mode='';
+  const me=myEmpId(),t=today();
+  const myL=S.leaves.filter(l=>l.employeeId===me).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).slice(0,4);
+  const toApprove=S.leaves.filter(l=>awaitingMeTL(l)||awaitingMeMg(l));
+  const openInc=S.inc.filter(i=>i.status==='open'||i.status==='review');
+  const memosOpen=S.memos.filter(m=>m.status==='requested');
+  const out=S.bills.filter(b=>b.status!=='Paid'),over=out.filter(b=>b.due&&b.due<t);
+  const onLeave=S.leaves.filter(l=>l.status==='approved'&&l.start<=t&&l.end>=t);
+  const stat=(n,l,href,c='')=>`<a class="card stat ${c}" href="#${href}" style="text-decoration:none;color:inherit"><b>${esc(n)}</b><span>${esc(l)}</span></a>`;
+  v.innerHTML=`<h2>Good ${new Date().getHours()<12?'morning':new Date().getHours()<18?'afternoon':'evening'}, ${esc((myEmp()?.name||'').split(' ')[0])}</h2>
+  <p class="muted">${fmtD(t)}</p>
+  <div class="grid g4" style="margin:16px 0">
+   ${isTL()?stat(toApprove.length,'Leave requests waiting for you','leaves',toApprove.length?'hot':''):stat(myL.filter(l=>l.status.startsWith('pending')).length,'Of your leave requests are pending','leaves')}
+   ${stat(onLeave.length,'Staff on approved leave today','leaves','teal')}
+   ${isTL()?stat(openInc.length,'Open incident reports','incidents'):''}
+   ${isMgmt()?stat(memosOpen.length,'Memo requests to draft','memos',memosOpen.length?'hot':''):''}
+   ${canAcct()?stat(money(out.reduce((s,b)=>s+(+b.amount||0),0)),`Unpaid billings · ${over.length} overdue`,'billings',over.length?'hot':''):''}
+  </div>
+  <div class="grid g2">
+   <div class="card grid"><div class="row sp"><h3>Quick actions</h3></div>
+    <button class="pri" data-go="leave">Apply for leave</button><button data-go="inc">Report an incident</button>
+    ${isTL()?'<button data-go="memo">Request a memo</button>':''}${canAcct()?'<button data-go="bill">Log a billing</button>':''}</div>
+   <div class="card grid"><h3>My recent leave requests</h3>
+    ${myL.length?myL.map(l=>`<div class="row sp item" data-l="${esc(l.id)}"><span>${esc(l.type)} · ${fmtD(l.start)}</span>${stBadge(leaveSt,l.status)}</div>`).join(''):'<p class="muted">None yet.</p>'}</div>
+   ${onLeave.length?`<div class="card grid"><h3>On leave today</h3>${onLeave.map(l=>`<div>${esc(empName(l.employeeId))} <span class="muted small">until ${fmtD(l.end)}</span></div>`).join('')}</div>`:''}
+  </div>`;
+  v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>({leave:leaveForm,inc:incForm,memo:()=>memoForm({}),bill:()=>billForm()})[b.dataset.go]());
+  v.querySelectorAll('[data-l]').forEach(r=>r.onclick=()=>leaveDetail(r.dataset.l));
+}
+
+/* ---------- staff & settings ---------- */
+function renderStaff(v){
+  v.dataset.mode='';
+  const accounts=Object.entries(S.members);
+  const emps=S.emp.slice().sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name));
+  v.innerHTML=`<div class="row sp"><h2>Staff directory</h2><button class="pri" id="addE">Add employee</button></div>
+  <p class="muted small">Set each person’s team leader here: leave requests go to that person first.</p>
+  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Team leader</th><th>Incidents</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}${e.uid?'':' <span class="small muted">(no app account)</span>'}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.leaderId?esc(empName(e.leaderId)):'—'}</td><td>${S.inc.filter(i=>(i.involved||[]).includes(e.id)).length||''}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">No staff yet.</div>'}
+  <h2>App accounts and roles</h2>
+  <p class="muted small">Everyone who has opened the app and linked their name. Editors of this app are always management.</p>
+  ${accounts.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Linked to</th><th>Role</th></tr></thead><tbody>${accounts.map(([uid,mb])=>`<tr><td>${esc(empName(mb.employeeId))}${uid===S.uid?' (you)':''}</td><td><select data-uid="${esc(uid)}" aria-label="Role">${Object.entries(ROLES).map(([k,t])=>`<option value="${k}" ${(S.roles[uid]?.role||'employee')===k?'selected':''}>${t}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No accounts linked yet.</div>'}
+  <h2>Settings</h2>
+  <div class="card form" style="margin-top:12px">
+   <label class="full">Management email addresses<small>Used when someone emails management about a leave or incident. Separate with commas.</small><input id="cfE" value="${esc(S.config.mgmtEmails)}"></label>
+   <label>Currency<select id="cfC">${['PHP','USD','EUR','SGD','AUD','GBP'].map(c=>`<option ${c===(S.config.currency||'PHP')?'selected':''}>${c}</option>`).join('')}</select></label>
+   <label class="full">Memo guidance for Claude<small>House rules or labour-law points every drafted memo should follow</small><textarea id="cfG">${esc(S.config.memoGuide)}</textarea></label>
+   <div class="full row"><button class="pri" id="cfS">Save settings</button></div>
+  </div>`;
+  v.querySelectorAll('tr[data-id]').forEach(r=>r.onclick=()=>empForm(r.dataset.id));
+  $('#addE').onclick=()=>empForm();
+  v.querySelectorAll('select[data-uid]').forEach(s=>s.onchange=async()=>{if(await save('roles/'+s.dataset.uid,{role:s.value,at:Date.now(),by:S.uid}))toast('Role updated')});
+  $('#cfS').onclick=async()=>{if(await save('config/app',{mgmtEmails:$('#cfE').value.trim(),currency:$('#cfC').value,memoGuide:$('#cfG').value.trim()}))toast('Settings saved')};
+}
+function empForm(id){
+  const e=id?emp(id):{};if(id&&!e)return;
+  const incs=id?S.inc.filter(i=>(i.involved||[]).includes(id)):[];
+  const mems=id?S.memos.filter(m=>m.employeeId===id):[];
+  const lvs=id?S.leaves.filter(l=>l.employeeId===id&&l.status==='approved'):[];
+  modal(`<h2>${id?esc(e.name):'Add employee'}</h2>
+  <div class="form">
+   <label class="full">Full name<input name="name" value="${esc(e.name)}"></label>
+   <label>Position<input name="position" value="${esc(e.position)}"></label>
+   <label>Department<input name="dept" value="${esc(e.dept)}"></label>
+   <label>Work email<input name="email" type="email" value="${esc(e.email)}"></label>
+   <label>Team leader<select name="leaderId">${empOptions(e.leaderId,x=>x.id!==id)}</select></label>
+   <label>Status<select name="active"><option value="1">Active</option><option value="0" ${e.active===false?'selected':''}>Inactive / resigned</option></select></label>
+  </div>
+  ${id?`<div class="grid"><h3>Record</h3>
+   <p class="small">${lvs.reduce((s,l)=>s+leaveDays(l),0)} approved leave day/s on file.</p>
+   ${incs.length?`<p class="small"><strong>Incidents:</strong> ${incs.map(i=>`${fmtD(i.date)} — ${esc(i.title)}`).join('; ')}</p>`:'<p class="small muted">No incidents tagged.</p>'}
+   ${mems.length?`<p class="small"><strong>Memos:</strong> ${mems.map(m=>`${esc(MEMO_TYPES[m.type])} (${esc(memoSt[m.status]?.[0])})`).join('; ')}</p>`:''}</div>`:''}
+  <div class="row end"><button data-close>Cancel</button><button class="pri" id="sv">Save</button></div>`,
+  (m,close)=>m.querySelector('#sv').onclick=async()=>{
+    const d={name:fv(m,'name'),position:fv(m,'position'),dept:fv(m,'dept'),email:fv(m,'email'),leaderId:fv(m,'leaderId'),active:fv(m,'active')==='1'};
+    if(!d.name)return toast('Enter a name');
+    const ok=id?await save('employees/'+id,d,true):await save('employees/'+uidGen(),{...d,uid:'',createdAt:Date.now()});
+    if(ok){close();toast('Saved')}
+  });
+}
+
+/* ---------- notifications ---------- */
+function myNotices(){
+  const me=myEmpId();
+  return S.notices.filter(n=>(n.to==='mgmt'&&isMgmt())||(me&&n.to===me)).sort((a,b)=>b.at-a.at);
+}
+function bellRender(){
+  const list=myNotices(),unread=list.filter(n=>!(n.readBy||[]).includes(S.uid));
+  const c=$('#bellCount');c.hidden=!unread.length;c.textContent=unread.length>99?'99+':unread.length;
+  const p=$('#pop');
+  if(!p.hidden)fillPop(list);
+}
+function fillPop(list){
+  const p=$('#pop');
+  p.innerHTML=list.length?`<div style="cursor:default" class="row sp"><strong>Notifications</strong><button class="link" id="mkAll">Mark all read</button></div>`+list.slice(0,40).map(n=>`<div data-n="${esc(n.id)}" class="${(n.readBy||[]).includes(S.uid)?'':'unread'}">${esc(n.text)}<br><span class="muted small">${fmtT(n.at)}</span></div>`).join(''):'<div class="muted">No notifications.</div>';
+  p.querySelectorAll('[data-n]').forEach(d=>d.onclick=async()=>{
+    const n=S.notices.find(x=>x.id===d.dataset.n);p.hidden=true;
+    if(n&&!(n.readBy||[]).includes(S.uid))save('notices/'+n.id,{readBy:[...(n.readBy||[]),S.uid]},true);
+    if(n?.route){location.hash=n.route;setTimeout(()=>({leaves:leaveDetail,incidents:incDetail,memos:memoDetail,billings:billForm})[n.route]?.(n.ref),50)}
+  });
+  p.querySelector('#mkAll')&&(p.querySelector('#mkAll').onclick=async e=>{e.stopPropagation();for(const n of list.filter(n=>!(n.readBy||[]).includes(S.uid)).slice(0,30))await save('notices/'+n.id,{readBy:[...(n.readBy||[]),S.uid]},true)});
+}
+$('#bellBtn').onclick=e=>{e.stopPropagation();const p=$('#pop');p.hidden=!p.hidden;if(!p.hidden)fillPop(myNotices())};
+document.addEventListener('click',e=>{if(!e.target.closest('.bell'))$('#pop').hidden=true});
+
+/* ---------- boot ---------- */
+(async()=>{
+  const timer=setTimeout(()=>{if(!S.ready){S.ready=true;$('#view').innerHTML='<div class="banner">The database is taking a while to answer. Records will appear as soon as it connects.</div>'}},10000);
+  let db=null,user=null;
+  try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch{}
+  try{S.sample=await claude.use('sample')}catch{}
+  S.db=db;S.user=user;
+  if(!db){clearTimeout(timer);S.ready=true;route();return}
+  try{S.uid=await user?.id()}catch{}
+  try{S.admin=!!(await user?.canEdit())}catch{}
+  if(!S.uid){clearTimeout(timer);S.ready=true;S.db=null;route();return}
+  const got=new Set(),need=['employees','members','roles'];
+  const done=()=>{if(!S.ready&&need.every(n=>got.has(n))){clearTimeout(timer);S.ready=true;route()}else if(S.ready)refresh()};
+  const sub=(path,key,q)=>(q||db.collection(path)).onSnapshot(snap=>{
+      const arr=snap.docs.map(d=>({id:d.id,...d.data()}));
+      if(key==='roles'||key==='members')S[key]=Object.fromEntries(arr.map(x=>[x.id,x]));else S[key]=arr;
+      if(!snap.metadata.fromCache)got.add(path);done();
+    },()=>{got.add(path);done()});
+  sub('employees','emp');sub('members','members');sub('roles','roles');
+  sub('leaves','leaves');sub('incidents','inc');sub('memos','memos');sub('bills','bills');
+  sub('notices','notices',db.collection('notices').orderBy('at','desc').limit(300));
+  db.doc('config/app').onSnapshot(s=>{S.config=s.exists?{...s.data()}:{};if(S.ready)refresh()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
