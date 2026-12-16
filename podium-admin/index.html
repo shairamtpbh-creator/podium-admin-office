@@ -652,6 +652,7 @@ function renderDash(v){
   const overdue=dueSoon.filter(b=>b.due<t);
   const recent=S.bills.filter(b=>b.createdAt&&Date.now()-b.createdAt<7*864e5).sort((a,b)=>b.createdAt-a.createdAt);
   const checksOut=S.bills.filter(isCheckOut);
+  const regSoon=activeEmp().filter(e=>empStatus(e)==='Probationary'&&dnum(regDate(e.dateHired))-dnum(t)<=30).sort((a,b)=>regDate(a.dateHired).localeCompare(regDate(b.dateHired)));
   const stat=(n,l,href,c='')=>`<a class="card stat ${c}" href="#${href}"><b>${esc(n)}</b><span>${esc(l)}</span></a>`;
   v.innerHTML=`<div class="row sp"><div><h2>Dashboard</h2><p class="muted" style="margin:4px 0 0">${fmtD(t)}</p></div><button id="all">Generate full report</button></div>
   <div class="grid g4" style="margin:16px 0">
@@ -672,6 +673,7 @@ function renderDash(v){
     ${recent.length?recent.slice(0,12).map(b=>`<div class="line" data-bill="${esc(b.id)}" style="cursor:pointer"><div><strong>${esc(b.payee)}</strong> · ${money(b.amount)}<div class="small muted">Filed ${fmtT(b.createdAt)} by ${esc(empName(b.filedBy))}</div></div>${verified(b)?'<span class="st ok">Verified in Loyverse</span>':'<span class="st wait">Not verified</span>'}</div>`).join(''):'<p class="muted small">No billings filed in the last 7 days.</p>'}</div>
    <div class="card"><h3>Checks not yet collected</h3>
     ${checksOut.length?checksOut.map(b=>`<div class="line" data-bill="${esc(b.id)}" style="cursor:pointer"><div><strong>${esc(b.payee)}</strong> · ${money(b.amount)}<div class="small muted">Check ${esc(b.checkNo||'—')}${b.checkBank?' · '+esc(b.checkBank):''}</div></div><span class="st info">${esc(b.checkStatus)}</span></div>`).join(''):'<p class="muted small">No checks waiting for pickup.</p>'}
+    ${regSoon.length?`<h3 style="margin-top:18px">Becoming regular in the next 30 days</h3>${regSoon.map(e=>`<div class="line"><span>${esc(e.name)}</span><span class="small muted">regular from ${fmtD(regDate(e.dateHired))}</span></div>`).join('')}`:''}
     ${onLeave.length?`<h3 style="margin-top:18px">On leave today</h3>${onLeave.map(l=>`<div class="line"><span>${esc(empName(l.employeeId))}</span><span class="small muted">until ${fmtD(l.end)}</span></div>`).join('')}`:''}</div>
   </div>`;
   v.querySelector('#all').onclick=()=>openReport('all');
@@ -682,11 +684,14 @@ function renderDash(v){
 
 /* ---------- staff & settings ---------- */
 const tenure=d=>{if(!d)return '';const a=pd(d),b=new Date();let m=(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth();if(b.getDate()<a.getDate())m--;if(m<0)return 'Starts '+fmtD(d);const y=Math.floor(m/12);m%=12;return [y?`${y} yr${y>1?'s':''}`:'',m?`${m} mo`:''].filter(Boolean).join(' ')||'Under 1 month'};
+const regDate=d=>{if(!d)return '';const a=pd(d);return ymd(new Date(a.getFullYear(),a.getMonth()+6,a.getDate()))};
+const empStatus=e=>!e?.dateHired?'':today()>=regDate(e.dateHired)?'Regular':'Probationary';
+const statusBadge=e=>{const s=empStatus(e);return s?`<span class="st ${s==='Regular'?'ok':'wait'}">${s}</span>${s==='Probationary'?`<div class="small muted">Regular from ${fmtD(regDate(e.dateHired))}</div>`:''}`:'<span class="small muted">Add date hired</span>'};
 function renderStaff(v){
   const emps=S.emp.slice().sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name));
   v.innerHTML=`<div class="row sp"><h2>Staff directory</h2><div class="row">${genBtn('staff')}<button class="pri" id="addE">Add employee</button></div></div>
   <p class="muted small">Everyone listed here can pick their name at the front desk. Tick “Team leader” and set a PIN for each team leader, and add their email so leave requests can be sent to them.</p>
-  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Date hired</th><th>Team leader</th><th>Email</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.dateHired?`${fmtD(e.dateHired)}<div class="small muted">${esc(tenure(e.dateHired))}</div>`:'—'}</td><td>${e.isTL?`<span class="st info">Team leader</span>${e.pinHash?'':'<div class="small" style="color:var(--claret)">No PIN yet</div>'}`:''}</td><td>${esc(e.email||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin:12px 0 28px">No staff yet. Add your employees so they can file requests at the front desk.</div>'}
+  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Date hired</th><th>Status</th><th>Team leader</th><th>Email</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.dateHired?`${fmtD(e.dateHired)}<div class="small muted">${esc(tenure(e.dateHired))}</div>`:'—'}</td><td>${e.active===false?'':statusBadge(e)}</td><td>${e.isTL?`<span class="st info">Team leader</span>${e.pinHash?'':'<div class="small" style="color:var(--claret)">No PIN yet</div>'}`:''}</td><td>${esc(e.email||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin:12px 0 28px">No staff yet. Add your employees so they can file requests at the front desk.</div>'}
   <h2>Settings</h2>
   <div class="card form" style="margin-top:12px">
    <label class="full">Management email addresses<small>Used when the front desk emails management. Separate with commas.</small><input id="cfE" value="${esc(S.config.mgmtEmails)}"></label>
@@ -706,7 +711,7 @@ function empForm(id){
    <label class="full">Full name<input name="name" value="${esc(e.name)}"></label>
    <label>Position<input name="position" value="${esc(e.position)}"></label>
    <label>Department<input name="dept" value="${esc(e.dept)}"></label>
-   <label>Date hired<input type="date" name="dateHired" value="${esc(e.dateHired)}"></label>
+   <label>Date hired<small id="esd"></small><input type="date" name="dateHired" value="${esc(e.dateHired)}"></label>
    <label>Email<input name="email" type="email" value="${esc(e.email)}"></label>
    <label>Status<select name="active"><option value="1">Active</option><option value="0" ${e.active===false?'selected':''}>Inactive / resigned</option></select></label>
    <label class="chk"><input type="checkbox" name="isTL" ${e.isTL?'checked':''}> Team leader — can approve leaves and request memos</label>
@@ -716,6 +721,9 @@ function empForm(id){
   <div class="row end"><button data-close>Cancel</button><button class="pri" id="sv">Save</button></div>`,
   (m,close)=>{
     const tl=m.querySelector('[name=isTL]'),pl=m.querySelector('#pinL');const sh=()=>pl.hidden=!tl.checked;tl.onchange=sh;sh();
+    const dh=m.querySelector('[name=dateHired]'),esd=m.querySelector('#esd');
+    const st=()=>{const d=dh.value,s=empStatus({dateHired:d});esd.textContent=!d?'Sets Regular / Probationary status':s==='Regular'?`Regular since ${fmtD(regDate(d))}`:`Probationary — regular from ${fmtD(regDate(d))}`};
+    dh.oninput=st;dh.onchange=st;st();
     m.querySelector('#sv').onclick=async()=>{
       const d={name:fv(m,'name'),position:fv(m,'position'),dept:fv(m,'dept'),email:fv(m,'email'),dateHired:fv(m,'dateHired'),active:fv(m,'active')==='1',isTL:fv(m,'isTL')};
       if(!d.name)return toast('Enter a name');
@@ -761,8 +769,8 @@ const REP={
         body:Object.entries(groupBy(rows,f)).map(([k,a])=>[k,a.length,tot(a),tot(un(a)),tot(ov(a)),tot(a.filter(b=>b.status==='Paid'))]).sort((a,b)=>b[2]-a[2])});
       return [mk('Billings by category','Category',b=>b.category||'Uncategorised'),mk('Billings by payee','Payee',b=>b.payee)]}},
   staff:{title:'Staff',date:null,rows:o=>S.emp.filter(e=>o.inactive||e.active!==false),sort:(a,b)=>a.name.localeCompare(b.name),
-    cols:[['Name',e=>e.name],['Position',e=>e.position||''],['Department',e=>e.dept||''],['Email',e=>e.email||''],['Date hired',e=>e.dateHired||'','d'],['Length of service',e=>e.active===false?'':tenure(e.dateHired)],
-      ['Status',e=>e.active===false?'Inactive':'Active'],['Team leader',e=>e.isTL?'Yes':''],
+    cols:[['Name',e=>e.name],['Position',e=>e.position||''],['Department',e=>e.dept||''],['Email',e=>e.email||''],['Date hired',e=>e.dateHired||'','d'],['Length of service',e=>e.active===false?'':tenure(e.dateHired)],['Employment status',e=>e.active===false?'':empStatus(e)],['Regularization date',e=>regDate(e.dateHired),'d'],
+      ['Active / inactive',e=>e.active===false?'Inactive':'Active'],['Team leader',e=>e.isTL?'Yes':''],
       [`Approved leave days ${new Date().getFullYear()}`,e=>S.leaves.filter(l=>l.employeeId===e.id&&l.status==='approved'&&(l.start||'').startsWith(String(new Date().getFullYear()))).reduce((s,l)=>s+leaveDays(l),0),'n'],
       ['Incidents',e=>S.inc.filter(i=>(i.involved||[]).includes(e.id)).length,'n'],['Memos',e=>S.memos.filter(m=>m.employeeId===e.id).length,'n']]},
 };
