@@ -9,10 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#fffaf8,#1c1512);--band:light-dark(#ffe3dc,#2a1d18);--panel:light-dark(#ffffff,#251c18);
---ink:light-dark(#1a1817,#f3ebe6);--mute:light-dark(#6b5f5a,#b3a49c);--line:light-dark(#ecd9d2,#3e2f29);
---teal:light-dark(#0d7680,#4fb3bc);--claret:light-dark(#990f3d,#ee6a92);--amber:light-dark(#9a5b00,#f0b350);--ok:light-dark(#2f6b2a,#8fd08a);
---soft:light-dark(#f7eeea,#2e231e)}
+--bg:light-dark(#fff8ec,#171904);--band:light-dark(#ffffff,#1f2108);--panel:light-dark(#ffffff,#23250c);
+--ink:light-dark(#171904,#fff1da);--mute:light-dark(#6b5a36,#b5bfcc);--line:light-dark(#eedfc2,#3b3d1c);
+--teal:light-dark(#393c0a,#e4aa3b);--onteal:light-dark(#fff1da,#171904);
+--claret:light-dark(#b27d21,#e4aa3b);--amber:light-dark(#9a6a12,#e4aa3b);--ok:light-dark(#67641a,#b9b45a);--bad:light-dark(#9b2c1f,#f08a78);--info:light-dark(#4f5e72,#b5bfcc);
+--nav:#393c0a;--navink:#fff1da;--gold:#e4aa3b;
+--soft:light-dark(#fff1da,#2b2d10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -22,12 +24,12 @@ h1,h2,h3,h4{line-height:1.1;margin:0}
 h1{font-weight:800;font-size:clamp(28px,4.5vw,42px)}
 h2{font-size:24px;font-weight:800}
 h3{font-size:17px;font-weight:600}
-h4{font-size:15px;font-weight:600;color:var(--teal);margin-top:6px}
+h4{font-size:15px;font-weight:600;color:var(--claret);margin-top:6px}
 a{color:var(--teal)}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-weight:600}
-button.pri{background:var(--teal);border-color:var(--teal);color:#fff}
-button.bad{background:var(--claret);border-color:var(--claret);color:#fff}
+button.pri{background:var(--teal);border-color:var(--teal);color:var(--onteal)}
+button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 button.link{border:0;background:none;color:var(--teal);padding:0 6px}
 button.sm{min-height:36px;padding:0 12px;font-size:14px}
 button:disabled{opacity:.5;cursor:default}
@@ -40,15 +42,20 @@ label small{font-weight:400;color:var(--mute)}
 label.chk{display:flex;flex-direction:row;gap:10px;align-items:center;font-weight:500;font-size:15px;min-height:44px}
 .band{background:var(--band);border-bottom:1px solid var(--line)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding-top:22px;padding-bottom:14px}
+header .top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:84px;height:auto;background:#fff;border-radius:12px;padding:6px;flex:none}
+.brand h1{font-size:clamp(22px,3.4vw,30px);letter-spacing:.01em}
+.navbar{background:var(--nav);border-top:3px solid var(--gold)}
 .brand p{margin:4px 0 0;color:var(--mute)}
 .who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .bell{position:relative}
-.bell b{position:absolute;top:-6px;right:-6px;background:var(--claret);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
+.bell b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;border-radius:99px;font-size:12px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 5px}
 nav{display:flex;gap:4px;overflow-x:auto}
-nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600;padding:12px 14px;border-bottom:3px solid transparent}
-nav a.on{border-color:var(--claret);color:var(--claret)}
+nav a{flex:none;text-decoration:none;color:var(--navink);font-weight:600;padding:13px 14px;border-bottom:3px solid transparent;opacity:.85}
+nav a:hover{opacity:1}
+nav a.on{border-color:var(--gold);color:var(--gold);opacity:1}
 main{padding:24px 0 64px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .sp{justify-content:space-between}
@@ -59,7 +66,8 @@ main{padding:24px 0 64px}
 .stat{text-decoration:none;color:inherit}
 .stat b{display:block;font-size:30px;font-weight:800;line-height:1.1}
 .stat span{color:var(--mute);font-size:14px}
-.stat.hot b{color:var(--claret)}
+.stat.hot b{color:var(--bad)}
+.stat{border-top:3px solid var(--claret)}
 .stat.teal b{color:var(--teal)}
 .muted{color:var(--mute)}
 .small{font-size:14px}
@@ -70,7 +78,7 @@ tbody tr[data-id]{cursor:pointer}
 tbody tr[data-id]:hover{background:var(--soft)}
 td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap;border:1px solid currentColor;display:inline-block}
-.st.wait{color:var(--amber)}.st.ok{color:var(--ok)}.st.no{color:var(--claret)}.st.info{color:var(--teal)}.st.mute{color:var(--mute)}
+.st.wait{color:var(--amber)}.st.ok{color:var(--ok)}.st.no{color:var(--bad)}.st.info{color:var(--info)}.st.mute{color:var(--mute)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
 .tabs button{min-height:38px;border-radius:99px}
 .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -79,8 +87,8 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .line:last-child{border-bottom:0}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .steps span{font-size:13px;padding:3px 10px;border-radius:6px;background:var(--soft);color:var(--mute)}
-.steps span.done{background:var(--teal);color:#fff}
-.steps span.fail{background:var(--claret);color:#fff}
+.steps span.done{background:var(--ok);color:#fff}
+.steps span.fail{background:var(--bad);color:#fff}
 .tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin:2px 4px 2px 0;font-size:14px}
 .ov{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:start center;padding:24px 12px;overflow-y:auto;z-index:20}
 .modal{background:var(--bg);border-radius:14px;width:min(760px,100%);padding:22px;display:grid;gap:14px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
@@ -108,17 +116,18 @@ td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 </head>
 <body>
 <header class="band">
-  <div class="wrap">
+  <div class="wrap top">
     <div class="brand">
-      <h1>The Podium Boutique Hotel</h1>
-      <p>Admin office — HR, accounting and operations</p>
+      <img src="logo.png" alt="The Podium Boutique Hotel logo" width="84" height="78">
+      <div><h1>The Podium Boutique Hotel</h1>
+      <p>Admin office — HR, accounting and operations</p></div>
     </div>
     <div class="who">
       <span id="meRole" class="chip">Connecting…</span>
       <div class="bell" id="bellWrap" hidden><button id="bellBtn" aria-label="Notifications">Notifications</button><b id="bellCount" hidden></b><div id="pop" class="pop" hidden></div></div>
     </div>
   </div>
-  <div class="wrap"><nav id="nav"></nav></div>
+  <div class="navbar"><div class="wrap"><nav id="nav"></nav></div></div>
 </header>
 <main class="wrap" id="view"><p class="muted">Loading the admin office…</p></main>
 <div id="modalRoot"></div>
@@ -691,7 +700,7 @@ function renderStaff(v){
   const emps=S.emp.slice().sort((a,b)=>(a.active===false)-(b.active===false)||a.name.localeCompare(b.name));
   v.innerHTML=`<div class="row sp"><h2>Staff directory</h2><div class="row">${genBtn('staff')}<button class="pri" id="addE">Add employee</button></div></div>
   <p class="muted small">Everyone listed here can pick their name at the front desk. Tick “Team leader” and set a PIN for each team leader, and add their email so leave requests can be sent to them.</p>
-  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Date hired</th><th>Status</th><th>Team leader</th><th>Email</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.dateHired?`${fmtD(e.dateHired)}<div class="small muted">${esc(tenure(e.dateHired))}</div>`:'—'}</td><td>${e.active===false?'':statusBadge(e)}</td><td>${e.isTL?`<span class="st info">Team leader</span>${e.pinHash?'':'<div class="small" style="color:var(--claret)">No PIN yet</div>'}`:''}</td><td>${esc(e.email||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin:12px 0 28px">No staff yet. Add your employees so they can file requests at the front desk.</div>'}
+  ${emps.length?`<table class="stack" style="margin:12px 0 28px"><thead><tr><th>Name</th><th>Position</th><th>Department</th><th>Date hired</th><th>Status</th><th>Team leader</th><th>Email</th></tr></thead><tbody>${emps.map(e=>`<tr data-id="${esc(e.id)}"><td>${esc(e.name)}${e.active===false?' <span class="st mute">Inactive</span>':''}</td><td>${esc(e.position||'')}</td><td>${esc(e.dept||'')}</td><td>${e.dateHired?`${fmtD(e.dateHired)}<div class="small muted">${esc(tenure(e.dateHired))}</div>`:'—'}</td><td>${e.active===false?'':statusBadge(e)}</td><td>${e.isTL?`<span class="st info">Team leader</span>${e.pinHash?'':'<div class="small" style="color:var(--bad)">No PIN yet</div>'}`:''}</td><td>${esc(e.email||'')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin:12px 0 28px">No staff yet. Add your employees so they can file requests at the front desk.</div>'}
   <h2>Settings</h2>
   <div class="card form" style="margin-top:12px">
    <label class="full">Management email addresses<small>Used when the front desk emails management. Separate with commas.</small><input id="cfE" value="${esc(S.config.mgmtEmails)}"></label>
