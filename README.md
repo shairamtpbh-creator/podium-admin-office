@@ -18,7 +18,7 @@ Internal admin app for The Podium Boutique Hotel, covering HR, accounting and op
 
 **Billings** — staff or management log billings: payee, invoice and SOA numbers, amount, billing and received dates, terms, due date, check-by date, who filed it, and whether goods were received and verified in Loyverse (with reference). Management records payment: check (number, bank, status through to collected by supplier), GCash, bank deposit or transfer (reference number), date paid and OR number. The Dashboard shows billings due within 7 days, overdue, filed this week, and checks not yet collected.
 
-**Generate report** (management) — every tab exports to Excel (.xlsx with summary sheets), CSV, or copy for Google Sheets, with a date range. The Dashboard has one full workbook. The staff report includes date hired and length of service.
+**Generate report** (management) — every tab exports to Excel (.xlsx with summary sheets), CSV, or copy for Google Sheets, with a date range. The Dashboard has one full workbook. The staff report includes date hired, length of service and employment status (Probationary for the first 6 months after the hire date, then Regular).
 
 ## How it runs
 
